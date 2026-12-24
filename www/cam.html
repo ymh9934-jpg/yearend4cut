@@ -107,6 +107,7 @@ $('go').onclick = async () => {
 function connect() {
   if (!window.Peer) { st('err', '연결 도구를 불러오지 못했어요. 새로고침해 주세요.'); return; }
   st('', '패드에 연결하는 중');
+  clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (!kicked && (!conn || !conn.open)) st('err', '패드와 연결이 안 돼요. 폰과 탭을 같은 와이파이에 연결하거나, 탭을 이 폰의 핫스팟에 연결한 뒤 새로고침해 주세요.'); }, 15000);
   const go = () => {
     try { conn && conn.close(); } catch (e) {} try { call && call.close(); } catch (e) {}
     const id = 'dadabut-y4c-' + code;
@@ -116,7 +117,7 @@ function connect() {
     conn.on('close', () => { $('shootBtn').disabled = true; if (!started || kicked) return; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 2000); });
   };
   if (!peer || peer.destroyed) {
-    peer = new Peer({debug: 0});
+    peer = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
     peer.on('open', go);
     peer.on('error', e => { if (kicked) return; st('err', e.type === 'peer-unavailable' ? '패드를 찾지 못했어요. 패드에서 ‘폰 카메라로 찍기’ 화면을 열어 주세요.' : '연결이 불안정해요. 다시 시도하는 중'); setTimeout(() => { if (!conn || !conn.open) connect(); }, 3000); });
     peer.on('disconnected', () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1200));

@@ -80,8 +80,9 @@ function connect() {
   if (!/^\d{4}$/.test(code)) { st('', '패드 화면에 보이는 4자리 코드를 넣어 주세요'); return; }
   if (!window.Peer) { st('err', '연결 도구를 불러오지 못했어요. 새로고침해 주세요.'); return; }
   ready = false; st('', '패드에 연결하는 중');
+  clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (!ready) st('err', '패드와 연결이 안 돼요. 폰과 탭을 같은 와이파이에 연결하거나, 탭을 이 폰의 핫스팟에 연결한 뒤 새로고침해 주세요.'); }, 15000);
   if (!peer || peer.destroyed) {
-    peer = new Peer({debug: 0});
+    peer = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
     peer.on('error', e => { if (e.type === 'peer-unavailable') st('err', '패드를 찾지 못했어요. 코드와 패드의 사진함 화면을 확인해 주세요.'); else st('err', '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'); });
     peer.on('disconnected', () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1200));
     peer.on('open', open);

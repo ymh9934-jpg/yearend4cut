@@ -1443,7 +1443,7 @@ function ensurePeer() {
   if (!window.Peer) return setLink('err', '연결 도구를 불러오지 못했어요');
   if (peer && !peer.destroyed) { if (peer.disconnected) peer.reconnect(); return; }
   setLink('wait', '연결 준비 중');
-  peer = new Peer('dadabut-y4c-' + S.code, {debug: 0});
+  peer = new Peer('dadabut-y4c-' + S.code, {config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
   peer.on('open', () => { idRetry = 0; setLink('ok', `받을 준비 완료 · 코드 ${S.code}`); });
   peer.on('disconnected', () => { setLink('wait', '다시 연결하는 중'); setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
   peer.on('error', e => {
