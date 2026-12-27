@@ -310,6 +310,13 @@ input:focus{outline:none;border-color:var(--pink)}
   </div>
 </section>
 
+<section class="screen" id="spick">
+  <div class="khead"><span></span><div class="steps" data-step="3"></div><button class="pill" id="spClear">선택 해제</button><span class="ktimer"><b>120</b>초</span></div>
+  <h2 class="ktitle" style="margin:6px 0 0">마음에 드는 4장을 골라 주세요</h2>
+  <p class="ksub" style="margin:4px 0 0;text-align:center;color:var(--mute)">누르는 순서대로 1번 칸부터 들어가요</p>
+  <div class="tray" id="spTray"></div>
+  <button class="btn" id="spGo" disabled>사진 4장을 골라 주세요 (0/4)</button>
+</section>
 <section class="screen" id="inbox">
   <div class="khead"><button class="kback" data-back>‹ 이전</button><div class="steps" data-step="3"></div><button class="pill" id="clearPick">선택 해제</button><span class="ktimer"><b>120</b>초</span></div>
   <div class="qrbox">
@@ -350,7 +357,7 @@ input:focus{outline:none;border-color:var(--pink)}
     <div class="pic"><img id="out" alt="완성된 네컷 사진"></div>
     <div class="rside">
       <div class="qrcard" id="qrCard"><canvas id="rQR" width="33" height="33"></canvas><b id="qrTitle">폰 카메라로 QR을 찍으면<br>사진이 저장돼요</b><span id="qrState">QR 준비 중…</span><button class="btn ghost" id="qrBtn" hidden style="min-height:50px;font-size:18px">QR 다시 만들기</button></div>
-      <div class="vidcard" id="vidCard" hidden><video id="vidPrev" muted loop playsinline autoplay></video><div><b>촬영 영상</b><button class="btn ghost" id="vidSave">영상 저장</button></div></div>
+      <div class="vidcard" id="vidCard" hidden><video id="vidPrev" muted loop playsinline autoplay></video><div><b>촬영 영상</b><div class="grid2" style="gap:8px"><button class="btn ghost" id="vidSave">원래 속도 저장</button><button class="btn ghost" id="fastSave" disabled>빨리 감기 만드는 중…</button></div></div></div>
       <div class="grid2">
         <button class="btn butter" id="save">갤러리 저장</button>
         <button class="btn ghost" id="share">카톡 보내기</button>
@@ -879,6 +886,13 @@ function paintV2(c, t, g, opt, drawCells) {
   if (t.tpl === 'aura') {
     c.fillStyle = t.bg; c.fillRect(0, 0, W, H);
     for (const [cx, cy, r, col] of t.blobs) { const gr = c.createRadialGradient(cx * W, cy * H, 0, cx * W, cy * H, r * W); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
+  } else if (t.tpl === 'snow') {
+    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, t.bg); gr.addColorStop(1, t.bg2); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    const R = rng(77); c.save();
+    for (let i = 0; i < 110; i++) { const x = R() * W, y = R() * (H - g.foot * .4), r = 4 + R() * 9; c.fillStyle = `rgba(${t.dot},${.35 + R() * .4})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    c.strokeStyle = `rgba(${t.dot},.7)`; c.lineCap = 'round';
+    for (let i = 0; i < 22; i++) { const x = R() * W, y = R() * (H - g.foot * .5), r = 16 + R() * 20; c.lineWidth = r * .16; flakeAt(c, x, y, r); }
+    c.restore();
   } else { c.fillStyle = t.bg; c.fillRect(0, 0, W, H); }
   if (t.tpl === 'film') { c.fillStyle = t.sub; for (const x of [22, W - 58]) for (let y = 26; y < H - 30; y += 64) { rr(c, x, y, 36, 40, 7); c.fill(); } }
   if (t.tpl === 'charmini') { c.save(); c.strokeStyle = t.acc; c.lineWidth = 4; rr(c, 18, 18, W - 36, H - 36, 28); c.stroke(); c.restore(); }
@@ -913,6 +927,24 @@ function paintV2(c, t, g, opt, drawCells) {
     c.font = '46px VT323, monospace'; c.fillStyle = '#FFFFFF'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('dabut_cam.exe', 34, (g.head + 18) / 2);
     ['_', '□', 'x'].forEach((s2, i) => { const x = W - 168 + i * 50; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x, 20, 38, g.head - 22); c.fillStyle = t.acc; c.font = '36px VT323, monospace'; c.textAlign = 'center'; c.fillText(s2, x + 19, 20 + (g.head - 22) / 2); });
   }
+  if (t.tpl === 'snow') {
+    const R = rng(31); c.save();
+    // 칸 위에 소복이 쌓인 눈
+    cuts.forEach(cut => {
+      const y = cut.y + 4, n = Math.max(5, Math.round(cut.w / 70));
+      c.fillStyle = '#FFFFFF'; c.shadowColor = `rgba(${t.dot},.45)`; c.shadowBlur = 10; c.shadowOffsetY = 3;
+      c.beginPath(); c.moveTo(cut.x - 6, y + 6);
+      for (let i = 0; i <= n; i++) { const x = cut.x - 6 + (cut.w + 12) * i / n, h = 14 + R() * 18; c.quadraticCurveTo(x - (cut.w + 12) / n / 2, y - h, x, y + 2); }
+      c.lineTo(cut.x + cut.w + 6, y + 14); c.lineTo(cut.x - 6, y + 14); c.closePath(); c.fill();
+    });
+    // 사진 위로 살짝 날리는 눈송이 (가장자리 위주)
+    c.shadowColor = `rgba(${t.dot},.5)`; c.shadowBlur = 6; c.shadowOffsetY = 0; c.fillStyle = 'rgba(255,255,255,.92)';
+    cuts.forEach(cut => { for (let i = 0; i < 9; i++) { const ex = R() < .5, x = cut.x + (ex ? (R() < .5 ? R() * .14 : .86 + R() * .14) : R()) * cut.w, y = cut.y + (ex ? R() : R() * .2) * cut.h + 18, r = 3 + R() * 6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } });
+    // 아래 눈 언덕
+    c.shadowColor = `rgba(${t.dot},.35)`; c.shadowBlur = 16; c.fillStyle = '#FFFFFF';
+    c.beginPath(); c.moveTo(0, H); c.lineTo(0, H - g.foot * .16); c.quadraticCurveTo(W * .3, H - g.foot * .26, W * .55, H - g.foot * .13); c.quadraticCurveTo(W * .8, H - g.foot * .02, W, H - g.foot * .3); c.lineTo(W, H); c.closePath(); c.fill();
+    c.restore();
+  }
   if (t.tpl === 'noel') {
     c.save(); c.strokeStyle = t.acc; c.fillStyle = t.acc; c.lineWidth = 3;
     const sx = W / 2, sy = top + 46; starPath(c, sx, sy, 22, 5, .45); c.fill();
@@ -921,6 +953,7 @@ function paintV2(c, t, g, opt, drawCells) {
   }
   // 하단
   let x0 = g.pad, x1 = W - g.pad;
+  if (t.tpl === 'snow') { const ch = g.foot * 1.25, cw = ch / CHAR_AR.snowman; drawChar(c, 'snowman', W - g.pad - cw / 2 + 4, H - ch / 2 - 14, cw); const c2 = ch * .62, w2 = c2 / CHAR_AR.snowman; c.save(); c.translate(g.pad + w2 / 2 - 4, H - c2 / 2 - 12); c.rotate(-.08); drawChar(c, 'snowman', 0, 0, w2); c.restore(); x0 = g.pad + w2 + 6; x1 = W - g.pad - cw - 6; }
   if (t.tpl === 'char') { const ch = Math.min(g.foot * .95, 300), cw = ch / (CHAR_AR[t.char] || 1); drawChar(c, t.char, W - g.pad - cw / 2, H - g.foot / 2 - 8, cw); x1 = W - g.pad - cw - 10; }
   if (t.tpl === 'dabut' && IMG[t.img]) { const im = IMG[t.img], ih = g.foot * .92, iw = ih * im.width / im.height; c.drawImage(im, W - g.pad - iw + 10, H - ih - 10, iw, ih); x1 = W - g.pad - iw; }
   const ph = S.phrase, cx = (x0 + x1) / 2, maxW = x1 - x0;
@@ -974,6 +1007,8 @@ V2.push({id: 'news-1', cat: 'concept', name: '더다붓 일보', tpl: 'news', bg
 V2.push({id: 'pola-1', cat: 'concept', name: '폴라로이드', tpl: 'solid', bg: '#EFEBE4', ink: '#2A2622', sub: '#8A8278', font: 'hand', cutLine: ['#FFFFFF', 22], gap: 80, side: 70, top: 70});
 [['noel-green', '노엘 그린', '#1F3D2E', '#F3E7CF', '#B9C9B4', '#D8B26A'], ['noel-red', '노엘 레드', '#7E1E24', '#FBEFE6', '#E3B6B0', '#E2BE7A'], ['noel-cream', '노엘 크림', '#F5EFE3', '#3B2A1E', '#9A8670', '#B98A3E'], ['noel-navy', '노엘 네이비', '#1B2340', '#F2ECDD', '#AAB2CC', '#D8B26A']]
   .forEach(([id, name, bg, ink, sub, acc]) => V2.push({id, cat: 'noel', name, tpl: 'noel', bg, ink, sub, acc, font: 'serif', foot: 330, footG: 270}));
+[['snow-white', '첫눈 화이트', '#FFFFFF', '#E9F2FF', '#3A5584', '#7C97C4', '150,180,225'], ['snow-sky', '눈 오는 하늘', '#DCEBFF', '#FFFFFF', '#2C4A7A', '#6F8DBE', '255,255,255'], ['snow-pink', '눈꽃 핑크', '#FFF3F7', '#FFFFFF', '#7A3550', '#C28AA0', '230,170,195'], ['snow-night', '눈 오는 밤', '#26345C', '#7F95C8', '#F4F7FF', '#C9D4F0', '255,255,255']]
+  .forEach(([id, name, bg, bg2, ink, sub, dot]) => V2.push({id, cat: 'noel', name, tpl: 'snow', bg, bg2, ink, sub, dot, font: 'cute', radius: 14, top: 70, gap: 40, foot: 340, footG: 290}));
 [['db-lav', '다붓이 라벤더', '#ECE8FB', '#3E3A86', '#8A86C4', 'd-heart'], ['db-sky', '다붓이 스카이', '#E3EEFB', '#2A4478', '#7A92C0', 'd-book'], ['db-cream', '다붓이 크림', '#FBF4EA', '#5A3D52', '#A89098', 'd-coffee'], ['db-night', '다붓이 밤', '#1D2347', '#F0ECFF', '#A9A6D8', 'd-heart']]
   .forEach(([id, name, bg, ink, sub, img]) => V2.push({id, cat: 'dabut', name, tpl: 'dabut', bg, ink, sub, img, font: 'cute'}));
 for (const [k, name, cat, bg, bg2, ink, acc] of CHAR_SET) {
@@ -981,7 +1016,7 @@ for (const [k, name, cat, bg, bg2, ink, acc] of CHAR_SET) {
   V2.push({id: 'cm-' + k, cat: 'char', name: name + ' 미니', tpl: 'charmini', bg: '#FFFFFF', ink, sub: acc, acc, char: k, font: 'cute', radius: 10, side: 56, top: 56});
 }
 const V2_CATS = [{id: 'basic', name: '심플'}, {id: 'y2k', name: 'Y2K·필름'}, {id: 'cute', name: '리본·사꾸'}, {id: 'concept', name: '콘셉트'}, {id: 'char', name: '캐릭터'}, {id: 'dabut', name: '다붓이'}, {id: 'noel', name: '성탄'}];
-V2.forEach(t => { t.v2 = true; t.dark = ['#141414', '#111111', '#0F0F0F', '#2A211C', '#4A342A', '#8E1F2F', '#1F3D2E', '#7E1E24', '#1B2340', '#1D2347'].includes(t.bg); });
+V2.forEach(t => { t.v2 = true; t.dark = ['#141414', '#111111', '#0F0F0F', '#2A211C', '#4A342A', '#8E1F2F', '#1F3D2E', '#7E1E24', '#1B2340', '#1D2347', '#26345C'].includes(t.bg); });
 THEMES.splice(0, THEMES.length, ...V2);
 CATS.splice(0, CATS.length, ...V2_CATS);
 if (!THEMES.some(t => t.id === S.theme)) S.theme = 's-milk';
@@ -1232,6 +1267,7 @@ function show(name) {
   if (name === 'sframe') { $('fsearch').value = fquery; drawFramePicker(); }
   if (name === 'smode') updateBadges();
   if (name === 'inbox') { ensurePeer(); drawInbox(); }
+  if (name === 'spick') { if (!S.shots.some(Boolean)) { go('home', true); return; } S.spick = S.spick || []; drawSPick(); }
   if (name === 'edit') { S.sel = null; view.z = 1; view.tx = view.ty = 0; requestAnimationFrame(() => { fitEditor(); setTool(tool); }); }
   if (name === 'shoot') enterShoot();
   if (name === 'result') { drawResult(); saveToAlbum(); autoQR(); }
@@ -1264,13 +1300,13 @@ function drawHome() {
 }
 function resetSession() {
   S.cuts = [null, null, null, null]; S.shots = [null, null, null, null]; S.queue = []; S.items = []; S.strokes = []; S.sel = null; S.pick = []; S.uploaded = null; S.filter = 'none';
-  S.albumId = null; S.albumKey = null; S.albumCreated = null; featIds = null; S.video = null; S.vuploaded = null;
+  S.albumId = null; S.albumKey = null; S.albumCreated = null; featIds = null; S.video = null; S.vuploaded = null; S.fast = null; S.fuploaded = null; S.spick = []; fastRun++;
 }
 $('startHome').onclick = () => { resetSession(); go('slayout'); };
 $('slideHome').onclick = () => slideShow();
 $('trayHome').onclick = () => go('inbox');
-$('goShoot').onclick = () => { S.src = 'tab'; S.shots = [null, null, null, null]; S.queue = [0, 1, 2, 3]; go('shoot'); };
-$('goPhoneCam').onclick = () => { S.src = 'phone'; S.shots = [null, null, null, null]; S.queue = [0, 1, 2, 3]; go('shoot'); };
+$('goShoot').onclick = () => { S.src = 'tab'; S.shots = Array(6).fill(null); S.queue = [0, 1, 2, 3, 4, 5]; go('shoot'); };
+$('goPhoneCam').onclick = () => { S.src = 'phone'; S.shots = Array(6).fill(null); S.queue = [0, 1, 2, 3, 4, 5]; go('shoot'); };
 $('goInbox').onclick = () => go('inbox');
 
 /* ===== 1단계: 사진 모양 ===== */
@@ -1310,7 +1346,7 @@ $('toMode').onclick = () => go('smode');
 /* ===== 단계 표시 · 남은 시간 (키오스크) ===== */
 const STEP_NAMES = ['모양', '프레임', '촬영', '꾸미기', '받기'];
 document.querySelectorAll('.steps[data-step]').forEach(el => { const n = +el.dataset.step; el.innerHTML = STEP_NAMES.map((s, i) => `<span class="${i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''}">${s}</span>`).join(''); });
-const KIOSK = {slayout: 120, sframe: 180, smode: 120, inbox: 300, result: 150};
+const KIOSK = {spick: 150, slayout: 120, sframe: 180, smode: 120, inbox: 300, result: 150};
 let lastTouch = Date.now();
 const touch = () => { lastTouch = Date.now(); };
 addEventListener('pointerdown', touch, true); addEventListener('keydown', touch, true); addEventListener('input', touch, true);
@@ -1437,7 +1473,7 @@ function recDraw() {
     x.save(); if (mir) { x.translate(W, 0); x.scale(-1, 1); } x.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); x.restore(); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
   if (REC.n) { x.font = `${Math.round(H * .38)}px Jua, sans-serif`; x.lineWidth = H * .02; x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeText(REC.n, W / 2, H / 2); x.fillStyle = '#fff'; x.fillText(REC.n, W / 2, H / 2); }
-  x.font = `500 ${Math.round(H * .045)}px "Space Grotesk", sans-serif`; x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'left'; x.fillText(`${REC.cut} / 4`, W * .04, H * .07);
+  x.font = `500 ${Math.round(H * .045)}px "Space Grotesk", sans-serif`; x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'left'; x.fillText(`${REC.cut} / ${S.shots.length}`, W * .04, H * .07);
   x.textAlign = 'right'; x.fillText('연말네컷 · ' + (S.title || 'THE 다붓'), W * .96, H * .93);
   const f = 1 - (performance.now() - REC.flashT) / 350; if (f > 0) { x.fillStyle = `rgba(255,255,255,${f})`; x.fillRect(0, 0, W, H); }
   REC.raf = requestAnimationFrame(recDraw);
@@ -1454,12 +1490,32 @@ function recStart() {
     REC.mr.start(500); REC.mr.pause(); recDraw();
   } catch (e) { REC.mr = null; REC.cv = null; }
 }
+// 빨리 감기(3배속) 버전: 녹화본을 3배로 틀면서 다시 녹화
+let fastRun = 0;
+async function makeFast(v) {
+  const my = ++fastRun; S.fast = null;
+  const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.src = URL.createObjectURL(v.blob);
+  try {
+    await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; setTimeout(no, 8000); });
+    const cv = document.createElement('canvas'); cv.width = el.videoWidth || 960; cv.height = el.videoHeight || 720; const x = cv.getContext('2d');
+    const mime = recMime(), st = cv.captureStream(30), chunks = [];
+    const mr = new MediaRecorder(st, {mimeType: mime, videoBitsPerSecond: 2500000}); mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    let raf = 0; const draw = () => { x.drawImage(el, 0, 0, cv.width, cv.height); x.save(); x.font = `${Math.round(cv.height * .06)}px Jua, sans-serif`; x.fillStyle = 'rgba(255,255,255,.95)'; x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText('▶▶ x3', cv.width * .96, cv.height * .04); x.restore(); raf = requestAnimationFrame(draw); };
+    el.playbackRate = 3; mr.start(500); await el.play(); draw();
+    await new Promise(ok => { el.onended = ok; setTimeout(ok, Math.max(4000, (el.duration || 60) / 3 * 1000 + 3000)); });
+    cancelAnimationFrame(raf); await new Promise(ok => { mr.onstop = ok; mr.stop(); });
+    URL.revokeObjectURL(el.src);
+    if (my !== fastRun || S.video !== v || !chunks.length) return;
+    const m = mime.split(';')[0]; S.fast = {blob: new Blob(chunks, {type: m}), mime: m, ext: mime.includes('mp4') ? 'mp4' : 'webm'};
+    if (current === 'result') drawVideoCard();
+  } catch (e) { URL.revokeObjectURL(el.src); }
+}
 const recResume = () => { try { if (REC.mr && REC.mr.state === 'paused') REC.mr.resume(); } catch (e) {} };
 const recPause = () => { try { if (REC.mr && REC.mr.state === 'recording') REC.mr.pause(); } catch (e) {} };
 function recStop(keep) {
   cancelAnimationFrame(REC.raf); const mr = REC.mr; REC.mr = null; REC.n = 0;
   if (!mr) return;
-  mr.onstop = () => { if (keep && REC.chunks.length) { const blob = new Blob(REC.chunks, {type: REC.mime.split(';')[0]}); S.video = {blob, mime: REC.mime.split(';')[0], ext: REC.mime.includes('mp4') ? 'mp4' : 'webm'}; if (current === 'result') drawVideoCard(); } REC.chunks = []; REC.cv = null; };
+  mr.onstop = () => { if (keep && REC.chunks.length) { const blob = new Blob(REC.chunks, {type: REC.mime.split(';')[0]}); S.video = {blob, mime: REC.mime.split(';')[0], ext: REC.mime.includes('mp4') ? 'mp4' : 'webm'}; makeFast(S.video); if (current === 'result') drawVideoCard(); } REC.chunks = []; REC.cv = null; };
   try { mr.stop(); } catch (e) {}
 }
 function enterShoot() { $('startBtn').disabled = false; $('startBtn').textContent = '촬영 시작'; $('camLink').hidden = true; drawShootUI(); requestAnimationFrame(sizeVP); startCam(); }
@@ -1468,7 +1524,7 @@ let runId = 0;
 async function runSeq() {
   if (S.running) return; S.running = true; const my = ++runId;
   $('startBtn').disabled = true; $('startBtn').textContent = '웃어요!'; $('camLink').hidden = true; relay({t: 'running'}); drawShootUI();
-  if (S.queue.length === 4) recStart();
+  if (S.queue.length === S.shots.length) recStart();
   const cnt = $('count');
   while (S.queue.length && my === runId) {
     if (S.src === 'phone' && !(remote.conn && remote.conn.open && remote.stream)) { S.running = false; $('count').textContent = ''; attachRemote(); return; }
@@ -1483,7 +1539,7 @@ async function runSeq() {
     drawShootUI(); await wait(S.queue.length ? 600 : 500); recPause(); await wait(S.queue.length ? 300 : 0);
   }
   S.running = false;
-  if (my === runId && !S.queue.length) { relay({t: 'done'}); recStop(true); stopCam(); startEditing(S.shots); go('edit', true); }
+  if (my === runId && !S.queue.length) { relay({t: 'done'}); recStop(true); stopCam(); S.spick = []; go('spick', true); }
 }
 function abortSeq() { if (S.running) recStop(false); runId++; S.running = false; $('count').textContent = ''; relay({t: 'count', n: 0}); }
 function relay(m) { if (S.src === 'phone' && remote.conn && remote.conn.open) try { remote.conn.send(m); } catch (e) {} }
@@ -1569,6 +1625,15 @@ function drawQRTo(cv, text, quiet) {
 const sendURL = () => `${PAGES}send.html?c=${S.code}`;
 function drawQR() { drawQRTo($('qrSend'), sendURL(), 1); }
 function drawInbox() { drawQR(); drawTray(); }
+function drawSPick() {
+  const k = S.spick.length;
+  $('spTray').innerHTML = S.shots.map((sh, i) => { if (!sh) return ''; const n = S.spick.indexOf(i); return `<button class="ph${n >= 0 ? ' on' : ''}" data-i="${i}" style="aspect-ratio:${sh.width}/${sh.height};background-image:url(${sh.toDataURL('image/jpeg', .5)})">${n >= 0 ? `<span class="n">${n + 1}</span>` : ''}</button>`; }).join('');
+  $('spGo').disabled = k !== 4; $('spGo').textContent = k === 4 ? '이 4장으로 꾸미기' : `사진 4장을 골라 주세요 (${k}/4)`;
+}
+$('spTray').onclick = e => { const b = e.target.closest('.ph'); if (!b) return; const i = +b.dataset.i, j = S.spick.indexOf(i);
+  if (j >= 0) S.spick.splice(j, 1); else if (S.spick.length < 4) S.spick.push(i); else { toast('4장까지 고를 수 있어요'); return; } beep(700, .04, .01); drawSPick(); };
+$('spClear').onclick = () => { S.spick = []; drawSPick(); };
+$('spGo').onclick = () => { startEditing(S.spick.map(i => S.shots[i])); go('edit'); };
 function drawTray() {
   const el = $('tray');
   if (!S.tray.length) { el.innerHTML = '<div class="empty">아직 받은 사진이 없어요.<br>위 QR을 폰 카메라로 찍어 보세요.</div>'; }
@@ -1747,8 +1812,9 @@ function drawResult() { render(outCv, .5); $('out').src = outCv.toDataURL('image
 let vidURL = null;
 function drawVideoCard() {
   const v = S.video; $('vidCard').hidden = !v; if (!v) return;
-  if (vidURL) URL.revokeObjectURL(vidURL); vidURL = URL.createObjectURL(v.blob); $('vidPrev').src = vidURL; $('vidPrev').play().catch(() => {});
-  if (current === 'result') { S.albumKey = null; saveToAlbum(); if (S.uploaded && !S.vuploaded) autoQR(); }
+  const pv = S.fast || v; if ($('vidPrev').dataset.k !== (S.fast ? 'f' : 'o')) { if (vidURL) URL.revokeObjectURL(vidURL); vidURL = URL.createObjectURL(pv.blob); $('vidPrev').src = vidURL; $('vidPrev').dataset.k = S.fast ? 'f' : 'o'; $('vidPrev').play().catch(() => {}); }
+  $('fastSave').disabled = !S.fast; $('fastSave').textContent = S.fast ? '빨리 감기 저장' : '빨리 감기 만드는 중…';
+  if (current === 'result') { S.albumKey = null; saveToAlbum(); if (S.uploaded && (!S.vuploaded || (S.fast && !S.fuploaded))) autoQR(); }
 }
 function videoName() { return fileName().replace(/\.jpg$/, '.' + (S.video ? S.video.ext : 'mp4')); }
 function saveVideo(blob, mime, name) {
@@ -1758,6 +1824,7 @@ function saveVideo(blob, mime, name) {
   });
 }
 $('vidSave').onclick = () => { if (S.video) saveVideo(S.video.blob, S.video.mime, videoName()); };
+$('fastSave').onclick = () => { if (S.fast) saveVideo(S.fast.blob, S.fast.mime, videoName().replace(/(\.\w+)$/, '_빨리감기$1')); };
 function fileName() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `연말네컷_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`; }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
 function saveData(data, name) {
@@ -1785,7 +1852,7 @@ async function saveToAlbum() {
   const key = snap(); if (S.albumKey === key) return;
   const data = finalData(), blob = await (await fetch(data)).blob();
   const tcv = document.createElement('canvas'), m = 420 / outCv.height; tcv.width = Math.round(outCv.width * m); tcv.height = 420; tcv.getContext('2d').drawImage(outCv, 0, 0, tcv.width, tcv.height);
-  const rec = {id: S.albumId || ('p' + Date.now()), created: S.albumCreated || Date.now(), blob, thumb: tcv.toDataURL('image/jpeg', .75), name: fileName(), driveId: null, video: S.video ? S.video.blob : null, vmime: S.video ? S.video.mime : null};
+  const rec = {id: S.albumId || ('p' + Date.now()), created: S.albumCreated || Date.now(), blob, thumb: tcv.toDataURL('image/jpeg', .75), name: fileName(), driveId: null, video: S.video ? S.video.blob : null, vmime: S.video ? S.video.mime : null, fast: S.fast ? S.fast.blob : null};
   S.albumId = rec.id; S.albumCreated = rec.created; S.albumKey = key;
   try { await dbDo('readwrite', st => st.put(rec)); await loadAlbum(); } catch (e) { toast('앨범에 저장하지 못했어요'); }
 }
@@ -1808,7 +1875,7 @@ function drawView() {
 $('vPrev').onclick = () => { if (S.viewIdx > 0) { S.viewIdx--; drawView(); } };
 $('vNext').onclick = () => { if (S.viewIdx < album.length - 1) { S.viewIdx++; drawView(); } };
 { let sx = null; $('vPic').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive: true}); $('vPic').addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (dx > 60) $('vPrev').onclick(); if (dx < -60) $('vNext').onclick(); }); }
-$('vSave').onclick = async () => { const p = album[S.viewIdx]; saveData(await blobToData(p.blob), p.name); if (p.video) setTimeout(() => saveVideo(p.video, p.vmime, p.name.replace(/\.jpg$/, p.vmime === 'video/mp4' ? '.mp4' : '.webm')), 600); };
+$('vSave').onclick = async () => { const p = album[S.viewIdx]; saveData(await blobToData(p.blob), p.name); const ve = p.vmime === 'video/mp4' ? '.mp4' : '.webm'; if (p.video) setTimeout(() => saveVideo(p.video, p.vmime, p.name.replace(/\.jpg$/, ve)), 600); if (p.fast) setTimeout(() => saveVideo(p.fast, p.vmime, p.name.replace(/\.jpg$/, '_빨리감기' + ve)), 1400); };
 $('vShare').onclick = async () => { const p = album[S.viewIdx]; shareData(await blobToData(p.blob), p.name); };
 $('vQR').onclick = async () => {
   const p = album[S.viewIdx];
@@ -1871,15 +1938,15 @@ async function autoQR() {
   const my = ++qrRun, st = $('qrState'), btn = $('qrBtn'), cv = $('rQR');
   cv.style.opacity = .15; drawQRTo(cv, PAGES, 2); btn.hidden = true;
   if (!S.share) { st.textContent = '사진 QR 받기 설정이 아직 없어요'; btn.hidden = false; btn.textContent = 'QR 받기 설정하기'; return; }
-  const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.vuploaded ? '&v=' + encodeURIComponent(S.vuploaded) : ''}`;
+  const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.vuploaded ? '&v=' + encodeURIComponent(S.vuploaded) : ''}${S.fuploaded ? '&f=' + encodeURIComponent(S.fuploaded) : ''}`;
+  const up1 = async (v, name) => { const data = (await blobToData(v.blob)).split(',')[1]; const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name, data, mime: v.mime})}); const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.id; };
   const upVideo = async () => {
-    if (!S.video || S.vuploaded) return;
+    if (!S.video || (S.vuploaded && (!S.fast || S.fuploaded))) return;
     st.textContent = '사진 QR 완성! 영상도 올리는 중…';
     try {
-      const data = (await blobToData(S.video.blob)).split(',')[1];
-      const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name: videoName(), data, mime: S.video.mime})});
-      const j = await r.json(); if (!j.ok) throw new Error(j.error);
-      if (my !== qrRun) return; S.vuploaded = j.id; drawQRTo(cv, qurl(), 2); st.textContent = '사진과 촬영 영상을 함께 받을 수 있어요';
+      if (!S.vuploaded) { const id = await up1(S.video, videoName()); if (my !== qrRun) return; S.vuploaded = id; drawQRTo(cv, qurl(), 2); }
+      if (S.fast && !S.fuploaded) { const id = await up1(S.fast, videoName().replace(/(\.\w+)$/, '_빨리감기$1')); if (my !== qrRun) return; S.fuploaded = id; drawQRTo(cv, qurl(), 2); }
+      st.textContent = S.fuploaded ? '사진과 영상 두 개를 함께 받을 수 있어요' : '사진과 촬영 영상을 받을 수 있어요 (빨리 감기는 곧 올라가요)';
     } catch (e) { if (my === qrRun) st.textContent = '사진은 받을 수 있어요 (영상은 올리지 못했어요)'; }
   };
   if (S.uploaded) { drawQRTo(cv, qurl(), 2); cv.style.opacity = 1; st.textContent = S.vuploaded ? '사진과 촬영 영상을 함께 받을 수 있어요' : '사진은 이 QR로 언제든 받을 수 있어요'; upVideo(); return; }
