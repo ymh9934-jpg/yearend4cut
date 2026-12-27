@@ -1849,7 +1849,7 @@ function drawVideoCard() {
   const v = S.video; $('vidCard').hidden = !v; if (!v) return;
   const pv = S.fast || v; if ($('vidPrev').dataset.k !== (S.fast ? 'f' : 'o')) { if (vidURL) URL.revokeObjectURL(vidURL); vidURL = URL.createObjectURL(pv.blob); $('vidPrev').src = vidURL; $('vidPrev').dataset.k = S.fast ? 'f' : 'o'; $('vidPrev').play().catch(() => {}); }
   $('fastSave').disabled = !S.fast; $('fastSave').textContent = S.fast ? '빨리 감기 저장' : '빨리 감기 만드는 중…';
-  if (current === 'result') { S.albumKey = null; saveToAlbum(); if (S.uploaded && (!S.vuploaded || (S.fast && !S.fuploaded))) autoQR(); }
+  if (current === 'result') { S.albumKey = null; saveToAlbum(); if (S.uploaded && S.fast && !S.fuploaded) autoQR(); }
 }
 function videoName() { return fileName().replace(/\.jpg$/, '.' + (S.video ? S.video.ext : 'mp4')); }
 function saveVideo(blob, mime, name) {
@@ -1976,15 +1976,16 @@ async function autoQR() {
   const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.vuploaded ? '&v=' + encodeURIComponent(S.vuploaded) : ''}${S.fuploaded ? '&f=' + encodeURIComponent(S.fuploaded) : ''}`;
   const up1 = async (v, name) => { const data = (await blobToData(v.blob)).split(',')[1]; const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name, data, mime: v.mime})}); const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.id; };
   const upVideo = async () => {
-    if (!S.video || (S.vuploaded && (!S.fast || S.fuploaded))) return;
+    // QR로는 빨리 감기 영상만 줘요 (원래 속도 영상은 탭 앨범·갤러리에만)
+    if (!S.video || S.fuploaded) return;
+    if (!S.fast) { st.textContent = '사진 QR 완성! 영상 준비 중…'; return; }
     st.textContent = '사진 QR 완성! 영상도 올리는 중…';
     try {
-      if (!S.vuploaded) { const id = await up1(S.video, videoName()); if (my !== qrRun) return; S.vuploaded = id; drawQRTo(cv, qurl(), 2); }
-      if (S.fast && !S.fuploaded) { const id = await up1(S.fast, videoName().replace(/(\.\w+)$/, '_빨리감기$1')); if (my !== qrRun) return; S.fuploaded = id; drawQRTo(cv, qurl(), 2); }
-      st.textContent = S.fuploaded ? '사진과 영상 두 개를 함께 받을 수 있어요' : '사진과 촬영 영상을 받을 수 있어요 (빨리 감기는 곧 올라가요)';
+      const id = await up1(S.fast, videoName().replace(/(\.\w+)$/, '_빨리감기$1')); if (my !== qrRun) return; S.fuploaded = id; drawQRTo(cv, qurl(), 2);
+      st.textContent = '사진과 촬영 영상을 함께 받을 수 있어요';
     } catch (e) { if (my === qrRun) st.textContent = '사진은 받을 수 있어요 (영상은 올리지 못했어요)'; }
   };
-  if (S.uploaded) { drawQRTo(cv, qurl(), 2); cv.style.opacity = 1; st.textContent = S.vuploaded ? '사진과 촬영 영상을 함께 받을 수 있어요' : '사진은 이 QR로 언제든 받을 수 있어요'; upVideo(); return; }
+  if (S.uploaded) { drawQRTo(cv, qurl(), 2); cv.style.opacity = 1; st.textContent = S.fuploaded ? '사진과 촬영 영상을 함께 받을 수 있어요' : '사진은 이 QR로 언제든 받을 수 있어요'; upVideo(); return; }
   st.textContent = '사진 올리는 중… 잠깐만요';
   try {
     const data = finalData().split(',')[1];
