@@ -121,6 +121,9 @@ input:focus{outline:none;border-color:var(--pink)}
 .vp{position:relative;overflow:hidden;border-radius:20px;background:#000;box-shadow:0 0 0 3px var(--pink)}
 .vp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vp video.mirror{transform:scaleX(-1)}
+.pose{position:absolute;left:50%;top:16px;transform:translateX(-50%);max-width:88%;background:rgba(255,255,255,.92);border-radius:22px;padding:10px 22px 12px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;animation:poseIn .35s ease}
+.pose small{display:block;font-size:14px;color:var(--mute)}.pose b{display:block;font-family:var(--round);font-weight:400;font-size:30px;color:var(--ink);line-height:1.25}
+@keyframes poseIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 .count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--round);font-size:170px;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.55);pointer-events:none}
 .count.pop{animation:pop .9s ease-out}
 @keyframes pop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}100%{opacity:.85}}
@@ -136,7 +139,7 @@ input:focus{outline:none;border-color:var(--pink)}
 .trow label{flex:none}
 .trow b{flex:none;min-width:44px;font-family:var(--round);font-weight:400;font-size:22px;color:#fff;text-align:right}
 .trow input[type=range]{flex:1;height:44px;accent-color:var(--pink)}
-#recBtn{flex:none;color:#fff}#recBtn[aria-pressed=true]{background:var(--pink)}
+#recBtn,#poseBtn{flex:none;color:#fff}#recBtn[aria-pressed=true],#poseBtn[aria-pressed=true]{background:var(--pink)}
 .vidcard{display:flex;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:10px;box-shadow:0 6px 16px rgba(90,40,80,.08)}
 .vidcard video{width:120px;height:90px;object-fit:cover;border-radius:12px;background:#222;flex:none}
 .vidcard div{flex:1;display:flex;flex-direction:column;gap:6px}
@@ -300,12 +303,12 @@ input:focus{outline:none;border-color:var(--pink)}
       <p id="camLinkSub">연결되면 폰 카메라 화면이 여기에 실시간으로 나와요.</p>
       <span class="status" id="camStatus"><i></i><span>연결 준비 중</span></span></div>
     </div>
-    <div class="vp" id="vp"><video id="video" playsinline muted autoplay></video><div class="count" id="count"></div></div>
+    <div class="vp" id="vp"><video id="video" playsinline muted autoplay></video><div class="count" id="count"></div><div class="pose" id="pose" hidden><small>포즈가 생각 안 나면 이렇게 해 봐요</small><b id="poseText"></b></div></div>
     <div class="msg" id="msg" hidden><p id="msgText" style="margin:0 0 14px">카메라를 켤 수 없어요.</p><button class="btn ghost" id="msgBack">돌아가기</button></div>
   </div>
   <div class="thumbs" id="thumbs"></div>
   <div class="ctrl">
-    <div class="trow"><label for="timerR">타이머</label><input type="range" id="timerR" min="1" max="10" step="1"><b id="timerV">5초</b><button class="pill" id="recBtn" aria-pressed="true">● 촬영 영상</button></div>
+    <div class="trow"><label for="timerR">타이머</label><input type="range" id="timerR" min="1" max="10" step="1"><b id="timerV">5초</b><button class="pill" id="poseBtn" aria-pressed="true">💡 포즈 추천</button><button class="pill" id="recBtn" aria-pressed="true">● 촬영 영상</button></div>
     <button class="btn" id="startBtn">촬영 시작</button>
   </div>
 </section>
@@ -447,12 +450,12 @@ const S = {
   showDate: saved.showDate ?? true, filter: 'none', timer: saved.timer || 5, cat: 'color',
   cuts: [null, null, null, null], items: [], strokes: [], sel: null,
   pen: {c: '#FF5C93', w: 14}, tcolor: '#FFFFFF',
-  tray: [], pick: [], shots: [null, null, null, null], queue: [], facing: 'user', stream: null, running: false, src: 'tab', mirror: true, mirrorPref: true, rec: saved.rec ?? true, video: null, vuploaded: null,
+  tray: [], pick: [], shots: [null, null, null, null], queue: [], facing: 'user', stream: null, running: false, src: 'tab', mirror: true, mirrorPref: true, rec: saved.rec ?? true, poseOn: saved.poseOn ?? true, poses: [], video: null, vuploaded: null,
   fortune: '', receiptNo: 42,
   share: saved.share || SHARE_URL_BUILTIN, code: saved.code || String(1000 + Math.floor(Math.random() * 9000)), uploaded: null
 };
 S.cat = 'color';
-const remember = () => { try { localStorage.setItem('y4c3', JSON.stringify({layout:S.layout, theme:S.theme, phrase:S.phrase, title:S.title, showDate:S.showDate, timer:S.timer, share:S.share, code:S.code, rec:S.rec})); } catch (e) {} };
+const remember = () => { try { localStorage.setItem('y4c3', JSON.stringify({layout:S.layout, theme:S.theme, phrase:S.phrase, title:S.title, showDate:S.showDate, timer:S.timer, share:S.share, code:S.code, rec:S.rec, poseOn:S.poseOn})); } catch (e) {} };
 remember();
 
 /* ===== 이미지 ===== */
@@ -1452,10 +1455,14 @@ function drawShootUI() {
   $('thumbs').innerHTML = S.shots.map((s, i) => `<div class="${i === cur ? 'now' : ''}"></div>`).join('');
   S.shots.forEach((s, i) => { if (s) $('thumbs').children[i].style.backgroundImage = `url(${s.toDataURL('image/jpeg', .5)})`; });
   $('timerR').value = S.timer; $('timerV').textContent = S.timer + '초'; $('timerR').disabled = S.running;
+  $('poseBtn').setAttribute('aria-pressed', S.poseOn ? 'true' : 'false'); $('poseBtn').textContent = S.poseOn ? '💡 포즈 추천' : '💡 추천 끔';
   $('recBtn').setAttribute('aria-pressed', S.rec ? 'true' : 'false'); $('recBtn').textContent = S.rec ? '● 촬영 영상' : '○ 영상 끔';
 }
 $('timerR').oninput = e => { if (S.running) return; S.timer = +e.target.value; $('timerV').textContent = S.timer + '초'; };
 $('timerR').onchange = () => remember();
+$('poseBtn').onclick = () => { if (S.running) return; S.poseOn = !S.poseOn; remember(); drawShootUI(); toast(S.poseOn ? '컷마다 포즈를 추천해 줘요' : '포즈 추천을 끌게요'); };
+const POSES = ['🤭 옆 사람 보고 빵 터지기', '👉 서로 볼 콕 찌르기', '😜 제일 웃긴 표정 짓기', '🫶 다 같이 손하트', '😲 다 같이 깜짝 놀란 표정', '🤗 꽉 끌어안기', '✌️ 브이 두 개!', '🙈 부끄러운 척 얼굴 가리기', '😆 하하호호 박장대소', '🤔 다 같이 고민하는 척', '😎 시크하게 카메라 무시하기', '🐱 고양이 손 냥냥', '🙏 두 손 모아 기도 포즈', '💪 힘자랑 포즈', '🎄 트리처럼 팔 올리기', '🥳 만세 부르기', '👀 한 명만 쳐다보기', '🤫 쉿! 비밀 얘기하는 척', '💃 신나게 춤추는 척', '😴 꾸벅꾸벅 조는 척', '🫢 입 가리고 웃기', '👑 왕관 쓴 척 우아하게', '🤳 셀카 찍는 척', '🎉 하이파이브!', '🥰 얼굴 꽉 차게 다가오기', '😤 화난 척하다 웃기', '🧸 귀여운 척 볼 부풀리기', '🙆 머리 위로 큰 하트'];
+function nextPose() { if (!S.poses.length) S.poses = POSES.slice().sort(() => Math.random() - .5); return S.poses.pop(); }
 $('recBtn').onclick = () => { if (S.running) return; S.rec = !S.rec; remember(); drawShootUI(); toast(S.rec ? '찍는 모습을 짧은 영상으로 남겨요' : '영상은 남기지 않아요'); };
 
 /* ===== 촬영 영상: 카운트다운 동안의 모습을 짧은 영상으로 ===== */
@@ -1474,6 +1481,8 @@ function recDraw() {
   x.textAlign = 'center'; x.textBaseline = 'middle';
   if (REC.n) { x.font = `${Math.round(H * .38)}px Jua, sans-serif`; x.lineWidth = H * .02; x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeText(REC.n, W / 2, H / 2); x.fillStyle = '#fff'; x.fillText(REC.n, W / 2, H / 2); }
   x.font = `500 ${Math.round(H * .045)}px "Space Grotesk", sans-serif`; x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'left'; x.fillText(`${REC.cut} / ${S.shots.length}`, W * .04, H * .07);
+  if (REC.pose && REC.n) { const fs = Math.round(H * .065); x.font = `${fs}px Jua, sans-serif`; x.textAlign = 'center'; const tw = x.measureText(REC.pose).width + fs; x.fillStyle = 'rgba(255,255,255,.9)'; rr(x, W / 2 - tw / 2, H * .05, tw, fs * 1.6, fs * .5); x.fill(); x.fillStyle = '#3A2A40'; x.fillText(REC.pose, W / 2, H * .05 + fs * .82); }
+  x.font = `500 ${Math.round(H * .045)}px "Space Grotesk", sans-serif`; x.fillStyle = 'rgba(255,255,255,.9)';
   x.textAlign = 'right'; x.fillText('연말네컷 · ' + (S.title || 'THE 다붓'), W * .96, H * .93);
   const f = 1 - (performance.now() - REC.flashT) / 350; if (f > 0) { x.fillStyle = `rgba(255,255,255,${f})`; x.fillRect(0, 0, W, H); }
   REC.raf = requestAnimationFrame(recDraw);
@@ -1530,8 +1539,10 @@ async function runSeq() {
     if (S.src === 'phone' && !(remote.conn && remote.conn.open && remote.stream)) { S.running = false; $('count').textContent = ''; attachRemote(); return; }
     drawShootUI();
     REC.cut = S.queue[0] + 1; recResume();
-    for (let n = S.timer; n > 0; n--) { if (my !== runId) return; REC.n = n; cnt.textContent = n; cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop'); beep(n === 1 ? 1320 : 880, .12); relay({t: 'count', n, cut: S.queue[0] + 1}); await wait(1000); }
+    const pose = S.poseOn ? nextPose() : ''; REC.pose = pose; if (pose) { $('poseText').textContent = pose; $('pose').hidden = false; }
+    for (let n = S.timer; n > 0; n--) { if (my !== runId) return; REC.n = n; cnt.textContent = n; cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop'); beep(n === 1 ? 1320 : 880, .12); relay({t: 'count', n, cut: S.queue[0] + 1, pose}); await wait(1000); }
     if (my !== runId) return;
+    $('pose').hidden = true; REC.pose = '';
     cnt.textContent = ''; REC.n = 0; REC.flashT = performance.now(); relay({t: 'count', n: 0}); shutter(); flash();
     const shot = S.src === 'phone' ? await grabPhone() : grab();
     if (my !== runId) return;
@@ -1541,7 +1552,7 @@ async function runSeq() {
   S.running = false;
   if (my === runId && !S.queue.length) { relay({t: 'done'}); recStop(true); stopCam(); S.spick = []; go('spick', true); }
 }
-function abortSeq() { if (S.running) recStop(false); runId++; S.running = false; $('count').textContent = ''; relay({t: 'count', n: 0}); }
+function abortSeq() { $('pose').hidden = true; if (S.running) recStop(false); runId++; S.running = false; $('count').textContent = ''; relay({t: 'count', n: 0}); }
 function relay(m) { if (S.src === 'phone' && remote.conn && remote.conn.open) try { remote.conn.send(m); } catch (e) {} }
 $('startBtn').onclick = () => { beep(660, .05, .01); runSeq(); };
 $('cancel').onclick = () => history.back();
