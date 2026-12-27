@@ -1440,12 +1440,12 @@ function camLinkText(swap) {
 $('qrAgain').onclick = () => { if (S.running) return; const h = !$('camLink').hidden; camLinkText(remoteLive()); $('camLink').hidden = h; if (!h) drawQRTo($('qrCam'), `${PAGES}cam.html?c=${S.code}`, 2); };
 $('camLink').onclick = () => { if (remoteLive()) $('camLink').hidden = true; };
 $('mirrorBtn').onclick = () => { S.mirror = !S.mirror; S.mirrorPref = S.mirror; video.classList.toggle('mirror', S.mirror); toast(S.mirror ? '거울처럼 좌우 반전해서 찍어요' : '좌우 반전 없이 찍어요'); };
-let shotWait = null;
+const shotWaits = new Map();
 function grabPhone() {
   return new Promise(res => {
     if (!remote.conn || !remote.conn.open) return res(null);
-    const id = Date.now(); const tm = setTimeout(() => { shotWait = null; res(null); }, 15000);
-    shotWait = {id, done: v => { clearTimeout(tm); shotWait = null; res(v); }};
+    const id = Date.now() + Math.random(); const tm = setTimeout(() => { shotWaits.delete(id); res(null); }, 15000);
+    shotWaits.set(id, {done: v => { clearTimeout(tm); shotWaits.delete(id); res(v); }});
     remote.conn.send({t: 'shoot', id});
   });
 }
@@ -1453,7 +1453,8 @@ async function onCamData(d) {
   if (!d) return;
   if (d.t === 'start') { if (current === 'shoot' && S.src === 'phone' && !S.running && remoteLive()) runSeq(); else if (current !== 'shoot') relay({t: 'notready'}); return; }
   if (d.t === 'facing') { S.mirror = d.facing === 'user' ? true : S.mirrorPref; video.classList.toggle('mirror', S.mirror); }
-  if ((d.t === 'shot' || d.t === 'shotfail') && shotWait && shotWait.id === d.id) {
+  const shotWait = (d.t === 'shot' || d.t === 'shotfail') && shotWaits.get(d.id);
+  if (shotWait) {
     if (d.t === 'shotfail' || !d.buf) return shotWait.done(null);
     try {
       const url = URL.createObjectURL(new Blob([d.buf], {type: 'image/jpeg'}));
@@ -1470,7 +1471,7 @@ function sizeVP() { const st = document.querySelector('#shoot .stage'), c = geo(
 function grab() {
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return null;
   const cv = document.createElement('canvas'); cv.width = vw; cv.height = vh; const x = cv.getContext('2d');
-  if (S.facing === 'user') { x.translate(vw, 0); x.scale(-1, 1); } x.drawImage(video, 0, 0); return cv;
+  if (S.src === 'phone' ? S.mirror : S.facing === 'user') { x.translate(vw, 0); x.scale(-1, 1); } x.drawImage(video, 0, 0); return cv;
 }
 function drawShootUI() {
   if (S.src === 'phone') sendFrame();
@@ -1554,8 +1555,9 @@ function recStop(keep) {
 function enterShoot() { $('startBtn').disabled = false; $('startBtn').textContent = '촬영 시작'; $('camLink').hidden = true; drawShootUI(); requestAnimationFrame(sizeVP); startCam(); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let runId = 0;
+let pendingHi = [];
 async function runSeq() {
-  if (S.running) return; S.running = true; const my = ++runId;
+  if (S.running) return; S.running = true; const my = ++runId; pendingHi = [];
   $('startBtn').disabled = true; $('startBtn').textContent = '웃어요!'; $('camLink').hidden = true; relay({t: 'running'}); drawShootUI();
   if (S.queue.length === S.shots.length) recStart();
   const cnt = $('count');
@@ -1568,13 +1570,23 @@ async function runSeq() {
     if (my !== runId) return;
     $('pose').hidden = true; REC.pose = '';
     cnt.textContent = ''; REC.n = 0; REC.flashT = performance.now(); relay({t: 'count', n: 0}); shutter(); flash();
-    const shot = S.src === 'phone' ? await grabPhone() : grab();
+    let shot;
+    if (S.src === 'phone') {
+      // 패드에 보이는 화면으로 바로 한 장 잡아 두고, 폰의 고화질 사진은 뒤에서 받아 바꿔 끼워요 (컷 사이 기다림 없이)
+      const idx = S.queue[0], quick = grab(), job = grabPhone().then(hi => { if (hi && my === runId) { S.shots[idx] = hi; if (current === 'spick') drawSPick(); } });
+      pendingHi.push(job); shot = quick || await job.then(() => S.shots[idx]);
+    } else shot = grab();
     if (my !== runId) return;
     if (shot) { S.shots[S.queue[0]] = shot; S.queue.shift(); } else { toast('사진을 받지 못했어요. 이 컷을 다시 찍어요'); }
-    drawShootUI(); await wait(S.queue.length ? 600 : 500); recPause(); await wait(S.queue.length ? 300 : 0);
+    drawShootUI(); await wait(S.queue.length ? 450 : 300); recPause(); await wait(S.queue.length ? 150 : 0);
   }
   S.running = false;
-  if (my === runId && !S.queue.length) { relay({t: 'done'}); recStop(true); stopCam(); S.spick = []; go('spick', true); }
+  if (my === runId && !S.queue.length) {
+    relay({t: 'done'}); recStop(true);
+    if (pendingHi.length) { $('startBtn').textContent = '고화질 사진 받는 중…'; await Promise.race([Promise.all(pendingHi), wait(8000)]); }
+    pendingHi = []; if (my !== runId) return;
+    stopCam(); S.spick = []; go('spick', true);
+  }
 }
 function abortSeq() { $('pose').hidden = true; if (S.running) recStop(false); runId++; S.running = false; $('count').textContent = ''; relay({t: 'count', n: 0}); }
 function sendFrame(force) { const c0 = geo(S.layout).cuts[0], ar = +(c0.w / c0.h).toFixed(4); if (!force && sendFrame.last === ar) return; if (relay({t: 'frame', ar})) sendFrame.last = ar; }
