@@ -50,9 +50,10 @@ else {
   const vid = (new URLSearchParams(location.search).get('v') || '').replace(/[^\w-]/g, '');
   const V = {v: vid};
   const fid = (new URLSearchParams(location.search).get('f') || '').replace(/[^\w-]/g, '');
-  if (fid) { V.f = fid; document.getElementById('tf').hidden = false; }
+  if (fid) { V.f = fid; if (vid) document.getElementById('tf').hidden = false; }
   const show = k => { const id = V[k]; if (!id) return; document.getElementById('vframe').src = `https://drive.google.com/file/d/${id}/preview`; document.getElementById('vdl').href = `https://drive.google.com/file/d/${id}/view`; document.querySelectorAll('#vtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
-  if (vid) { document.getElementById('vbox').hidden = false; show(fid ? 'f' : 'v'); document.getElementById('vtabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }; }
+  if (!vid) document.querySelector('#vtabs [data-k=v]').hidden = true;
+  if (vid || fid) { document.getElementById('vbox').hidden = false; show(fid ? 'f' : 'v'); document.getElementById('vtabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.k); }; }
 }
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
 document.getElementById('how').innerHTML = ios
