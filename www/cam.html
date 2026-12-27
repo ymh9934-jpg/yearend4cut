@@ -33,6 +33,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:24px;text-align:center;letter-spacing:.2em;margin-bottom:14px}
 .btn{min-height:58px;border-radius:29px;border:0;padding:0 28px;font-family:Jua,sans-serif;font-size:21px;color:#3A2504;background:linear-gradient(180deg,#FCE6A8,#F2C65E 55%,#D39C3A);width:100%;max-width:320px}
 .st{display:flex;align-items:center;gap:8px;font-size:14px;color:#C9C2D6}
+.diag{font-size:13px;color:#C9C2D6;line-height:1.6;margin-top:4px}.diag b{color:#fff;font-weight:600}
 .st i{width:10px;height:10px;border-radius:50%;background:#6B6585;flex:none}
 .st.ok i{background:#2FB67C}.st.err i{background:#E8505B}
 .tip{font-size:13px;color:#9C95B0;margin:6px 0 0}
@@ -54,6 +55,7 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
   </div>
   <div class="bar" style="margin-bottom:10px"><button class="btn" id="shootBtn" disabled>촬영 시작</button></div>
   <div class="st" id="st"><i></i><span>패드 화면의 QR로 들어오면 코드가 자동으로 들어가요</span></div>
+  <div class="diag" id="diag" hidden></div>
   <p class="tip">찍는 동안 화면이 꺼지지 않게 해 주세요. 세로 4컷은 폰을 가로로 눕히면 더 잘 나와요.</p>
 </div>
 <div class="flash" id="flash"></div>
@@ -67,6 +69,8 @@ $('code').value = code;
 $('code').oninput = e => { code = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = code; };
 
 let facing = 'environment', stream = null, peer = null, conn = null, call = null, lock = null, started = false, kicked = false;
+const D = {srv: '…', pad: '…', ice: '…'};
+function diag(k, v) { D[k] = v; const el = $('diag'); el.hidden = false; el.innerHTML = `① 연결 서버 <b>${D.srv}</b> · ② 패드 찾기 <b>${D.pad}</b> · ③ 직접 연결 <b>${D.ice}</b>`; }
 function st(cls, t) { $('st').className = 'st ' + cls; $('st').lastElementChild.textContent = t; }
 
 async function getCam() {
@@ -107,20 +111,24 @@ $('go').onclick = async () => {
 };
 function connect() {
   if (!window.Peer) { st('err', '연결 도구를 불러오지 못했어요. 새로고침해 주세요.'); return; }
-  st('', '패드에 연결하는 중');
-  clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (!kicked && (!conn || !conn.open)) st('err', '패드와 연결이 안 돼요. 폰과 탭을 같은 와이파이에 연결하거나, 탭을 이 폰의 핫스팟에 연결한 뒤 새로고침해 주세요.'); }, 15000);
+  st('', '패드에 연결하는 중'); diag('srv', peer && peer.open ? '✓' : '접속 중'); diag('pad', '…'); diag('ice', '…');
+  clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (kicked || (conn && conn.open)) return;
+    if (!peer || !peer.open) st('err', '연결 서버에 접속이 안 돼요. 이 폰의 인터넷(데이터·와이파이)이 되는지 확인하고 새로고침해 주세요.');
+    else if (D.pad !== '✓') st('err', '패드를 찾지 못했어요. 패드에서 QR 화면을 다시 띄우고, 이 페이지를 새로고침해 주세요.');
+    else st('err', '패드는 찾았는데 직접 연결이 막혔어요. 폰과 탭을 같은 와이파이나 핫스팟에 붙인 뒤 새로고침해 주세요.'); }, 15000);
   const go = () => {
     try { conn && conn.close(); } catch (e) {} try { call && call.close(); } catch (e) {}
     const id = 'dadabut-y4c-' + code;
-    conn = peer.connect(id, {reliable: true, metadata: {role: 'cam'}});
-    conn.on('open', async () => { st('ok', `패드와 연결됐어요 · 코드 ${code}`); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
+    conn = peer.connect(id, {reliable: true, metadata: {role: 'cam'}}); diag('srv', '✓');
+    const pcw = setInterval(() => { const pc = conn && conn.peerConnection; if (!pc) return; if (pc.remoteDescription) diag('pad', '✓'); diag('ice', ({new: '준비', checking: '시도 중', connected: '✓', completed: '✓', failed: '실패', disconnected: '끊김', closed: '닫힘'})[pc.iceConnectionState] || pc.iceConnectionState); if (conn.open || pc.iceConnectionState === 'closed') clearInterval(pcw); }, 500);
+    conn.on('open', async () => { diag('pad', '✓'); diag('ice', '✓'); st('ok', `패드와 연결됐어요 · 코드 ${code}`); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
     conn.on('data', onCmd);
     conn.on('close', () => { $('shootBtn').disabled = true; if (!started || kicked) return; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 2000); });
   };
   if (!peer || peer.destroyed) {
     peer = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
     peer.on('open', go);
-    peer.on('error', e => { if (kicked) return; st('err', e.type === 'peer-unavailable' ? '패드를 찾지 못했어요. 패드에서 ‘폰 카메라로 찍기’ 화면을 열어 주세요.' : '연결이 불안정해요. 다시 시도하는 중'); setTimeout(() => { if (!conn || !conn.open) connect(); }, 3000); });
+    peer.on('error', e => { if (kicked) return; if (e.type === 'peer-unavailable') diag('pad', '없음'); else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) diag('srv', '실패(' + e.type + ')'); st('err', e.type === 'peer-unavailable' ? '패드를 찾지 못했어요. 패드에서 ‘폰 카메라로 찍기’ 화면을 열어 주세요.' : '연결이 불안정해요. 다시 시도하는 중'); setTimeout(() => { if (!conn || !conn.open) connect(); }, 3000); });
     peer.on('disconnected', () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1200));
   } else if (peer.open) go(); else peer.reconnect();
 }
