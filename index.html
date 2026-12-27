@@ -1473,6 +1473,7 @@ function grab() {
   if (S.facing === 'user') { x.translate(vw, 0); x.scale(-1, 1); } x.drawImage(video, 0, 0); return cv;
 }
 function drawShootUI() {
+  if (S.src === 'phone') sendFrame();
   const cur = S.queue[0];
   $('dots').innerHTML = S.shots.map((s, i) => `<i class="${i === cur ? 'now' : s ? 'done' : ''}"></i>`).join('');
   $('thumbs').innerHTML = S.shots.map((s, i) => `<div class="${i === cur ? 'now' : ''}"></div>`).join('');
@@ -1576,7 +1577,8 @@ async function runSeq() {
   if (my === runId && !S.queue.length) { relay({t: 'done'}); recStop(true); stopCam(); S.spick = []; go('spick', true); }
 }
 function abortSeq() { $('pose').hidden = true; if (S.running) recStop(false); runId++; S.running = false; $('count').textContent = ''; relay({t: 'count', n: 0}); }
-function relay(m) { if (S.src === 'phone' && remote.conn && remote.conn.open) try { remote.conn.send(m); } catch (e) {} }
+function sendFrame(force) { const c0 = geo(S.layout).cuts[0], ar = +(c0.w / c0.h).toFixed(4); if (!force && sendFrame.last === ar) return; if (relay({t: 'frame', ar})) sendFrame.last = ar; }
+function relay(m) { if (S.src === 'phone' && remote.conn && remote.conn.open) try { remote.conn.send(m); return true; } catch (e) {} return false; }
 $('startBtn').onclick = () => { beep(660, .05, .01); runSeq(); };
 $('cancel').onclick = () => history.back();
 $('flip').onclick = () => { if (S.src === 'phone') { relay({t: 'flip'}); return; } S.facing = S.facing === 'user' ? 'environment' : 'user'; startCam(); };
@@ -1616,7 +1618,7 @@ function ensurePeer() {
       if (old && old !== c) { try { old.send({t: 'bye'}); } catch (e) {} setTimeout(() => { try { old.close(); } catch (e) {} }, 400); }
       if (remote.call) { try { remote.call.close(); } catch (e) {} remote.call = null; }
       remote.conn = c; remote.stream = null; attachRemote();
-      c.on('open', () => { toast('폰 카메라가 연결됐어요'); attachRemote(); });
+      c.on('open', () => { toast('폰 카메라가 연결됐어요'); attachRemote(); sendFrame(true); });
       c.on('data', onCamData);
       c.on('close', () => { if (remote.conn === c) { remote.conn = null; remote.stream = null; attachRemote(); if (current === 'shoot' && S.src === 'phone') toast('폰 연결이 끊겼어요'); } });
       return;
