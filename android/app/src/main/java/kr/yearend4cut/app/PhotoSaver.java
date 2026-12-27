@@ -71,4 +71,33 @@ public class PhotoSaver {
             return "error:" + e.getMessage();
         }
     }
+
+    @JavascriptInterface
+    public String saveVideo(String dataUrl, String name, String mime) {
+        try {
+            byte[] bytes = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+            ContentResolver r = activity.getContentResolver();
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+            v.put(MediaStore.Video.Media.MIME_TYPE, mime == null || mime.isEmpty() ? "video/mp4" : mime);
+            if (Build.VERSION.SDK_INT >= 29) {
+                v.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/연말네컷");
+                v.put(MediaStore.Video.Media.IS_PENDING, 1);
+            }
+            Uri uri = r.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new Exception("저장 위치를 만들지 못했어요");
+            try (OutputStream os = r.openOutputStream(uri)) {
+                if (os == null) throw new Exception("파일을 열지 못했어요");
+                os.write(bytes);
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Video.Media.IS_PENDING, 0);
+                r.update(uri, done, null, null);
+            }
+            return "ok";
+        } catch (Exception e) {
+            return "error:" + e.getMessage();
+        }
+    }
 }

@@ -21,10 +21,11 @@ const FOLDER_NAME = '연말네컷 사진';
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
-    if (!body.data) return out_({ok: false, error: '사진이 비어 있어요'});
+    if (!body.data) return out_({ok: false, error: '파일이 비어 있어요'});
     const bytes = Utilities.base64Decode(body.data);
     const name = String(body.name || ('연말네컷_' + Date.now() + '.jpg')).slice(0, 120);
-    const blob = Utilities.newBlob(bytes, 'image/jpeg', name);
+    const mime = /^(image\/jpeg|video\/mp4|video\/webm)$/.test(body.mime || '') ? body.mime : 'image/jpeg';
+    const blob = Utilities.newBlob(bytes, mime, name);
     const file = folder_().createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return out_({ok: true, id: file.getId()});
