@@ -136,7 +136,7 @@ async function onCmd(d) {
     else { c.classList.remove('on'); c.innerHTML = ''; }
   }
   if (d.t === 'running') { $('shootBtn').disabled = true; $('shootBtn').textContent = '찍는 중…'; }
-  if (d.t === 'done') { $('shootBtn').disabled = false; $('shootBtn').textContent = '다 찍었어요! 패드에서 4장 골라요'; setTimeout(() => { $('shootBtn').textContent = '촬영 시작'; }, 4000); }
+  if (d.t === 'done') { $('shootBtn').disabled = false; $('shootBtn').textContent = '다 찍었어요! 패드에서 사진을 골라요'; setTimeout(() => { $('shootBtn').textContent = '촬영 시작'; }, 4000); }
   if (d.t === 'notready') st('err', '패드에서 ‘폰 카메라로 찍기’ 화면을 먼저 열어 주세요');
   if (d.t === 'bye') { kicked = true; started = false; try { conn.close(); } catch (e) {} try { call && call.close(); } catch (e) {} if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
     $('shootBtn').disabled = true; $('intro').style.display = ''; $('intro').hidden = false; $('intro').querySelector('h1').textContent = '다른 폰이 연결됐어요'; $('intro').querySelector('p').innerHTML = '이 폰으로 다시 찍으려면<br>아래 버튼을 눌러 주세요.'; st('', '연결을 다른 폰에 넘겼어요'); return; }
