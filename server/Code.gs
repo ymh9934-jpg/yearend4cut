@@ -2,7 +2,8 @@
  * 연말네컷 서버 (Google Apps Script)
  * 1) 탭 앱이 보낸 사진·촬영 영상을 내 드라이브 '연말네컷 사진' 폴더에 저장하고,
  *    링크가 있는 사람은 볼 수 있게 공유한 뒤 파일 id를 돌려줘요.
- * 2) 폰과 패드가 실시간으로 연결되지 않을 때, 폰이 찍은 사진을 잠깐 맡아 뒀다가
+ * 2) 받기 페이지가 촬영 영상이 올라왔는지 물어보면 파일 id를 알려 줘요.
+ * 3) 폰과 패드가 실시간으로 연결되지 않을 때, 폰이 찍은 사진을 잠깐 맡아 뒀다가
  *    패드가 가져가면 바로 지워요. ('연말네컷 임시' 폴더, 1시간 넘은 건 자동 정리)
  */
 
@@ -29,6 +30,7 @@ function doPost(e) {
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.room) return relayGet_(e.parameter.room);
+    if (e && e.parameter && e.parameter.find) return find_(e.parameter.find);
     // 브라우저로 주소를 열어 보면 연결 확인용 메시지가 나와요.
     return out_({ok: true, app: '연말네컷', folder: FOLDER_NAME});
   } catch (err) {
@@ -58,6 +60,14 @@ function relayGet_(roomRaw) {
     } else if (f.getDateCreated().getTime() < old) f.setTrashed(true);
   }
   return out_({ok: true, shots: shots});
+}
+
+// 받기 페이지가 촬영 영상이 올라왔는지 물어봐요
+function find_(tokRaw) {
+  const tok = String(tokRaw).replace(/[^\w]/g, '').slice(0, 30);
+  if (tok.length < 8) return out_({ok: false});
+  const it = folder_(FOLDER_NAME).searchFiles("title contains '" + tok + "'");
+  return it.hasNext() ? out_({ok: true, id: it.next().getId()}) : out_({ok: false});
 }
 
 function folder_(name) {
