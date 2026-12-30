@@ -1402,7 +1402,7 @@ function drawHome() {
 }
 function resetSession() {
   S.cuts = [null, null, null, null]; S.shots = [null, null, null, null]; S.queue = []; S.items = []; S.strokes = []; S.sel = null; S.pick = []; S.uploaded = null; S.filter = 'none';
-  S.albumId = null; S.albumKey = null; S.albumCreated = null; featIds = null; S.video = null; S.vuploaded = null; S.fast = null; S.fuploaded = null; S.spick = []; fastRun++;
+  S.albumId = null; S.albumKey = null; S.albumCreated = null; featIds = null; S.video = null; S.vuploaded = null; S.fast = null; S.fuploaded = null; S.vtoken = null; S.spick = []; fastRun++;
 }
 $('startHome').onclick = () => { resetSession(); go('slayout'); };
 $('slideHome').onclick = () => slideShow();
@@ -1747,7 +1747,7 @@ function recStart() {
     REC.mr.start(500); REC.mr.pause(); recDraw();
   } catch (e) { REC.mr = null; REC.cv = null; }
 }
-// 빨리 감기(3배속) 버전: 녹화본을 3배로 틀면서 다시 녹화
+// 빨리 감기 버전: 녹화본을 빠르게 틀면서 다시 녹화 (길이와 상관없이 10초 남짓으로)
 let fastRun = 0;
 async function makeFast(v) {
   const my = ++fastRun; S.fast = null;
@@ -1757,15 +1757,20 @@ async function makeFast(v) {
     const cv = document.createElement('canvas'); cv.width = el.videoWidth || 960; cv.height = el.videoHeight || 720; const x = cv.getContext('2d');
     const mime = recMime(), st = cv.captureStream(30), chunks = [];
     const mr = new MediaRecorder(st, {mimeType: mime, videoBitsPerSecond: 2500000}); mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    let raf = 0; const draw = () => { x.drawImage(el, 0, 0, cv.width, cv.height); x.save(); x.font = `${Math.round(cv.height * .06)}px Jua, sans-serif`; x.fillStyle = 'rgba(255,255,255,.95)'; x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText('▶▶ x3', cv.width * .96, cv.height * .04); x.restore(); raf = requestAnimationFrame(draw); };
-    el.playbackRate = 3; mr.start(500); await el.play(); draw();
-    await new Promise(ok => { el.onended = ok; setTimeout(ok, Math.max(4000, (el.duration || 60) / 3 * 1000 + 3000)); });
+    const dur = isFinite(el.duration) && el.duration > 0 ? el.duration : S.shots.length * (S.timer + .6), rate = Math.max(2, Math.min(6, Math.round(dur / 10)));
+    let raf = 0; const draw = () => { x.drawImage(el, 0, 0, cv.width, cv.height); x.save(); x.font = `${Math.round(cv.height * .06)}px Jua, sans-serif`; x.fillStyle = 'rgba(255,255,255,.95)'; x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText('▶▶ x' + rate, cv.width * .96, cv.height * .04); x.restore(); raf = requestAnimationFrame(draw); };
+    el.playbackRate = rate; mr.start(500); await el.play(); draw();
+    await new Promise(ok => { el.onended = ok; setTimeout(ok, Math.max(4000, dur / rate * 1000 + 3000)); });
     cancelAnimationFrame(raf); await new Promise(ok => { mr.onstop = ok; mr.stop(); });
     URL.revokeObjectURL(el.src);
     if (my !== fastRun || S.video !== v || !chunks.length) return;
     const m = mime.split(';')[0]; S.fast = {blob: new Blob(chunks, {type: m}), mime: m, ext: mime.includes('mp4') ? 'mp4' : 'webm'};
     if (current === 'result') drawVideoCard();
-  } catch (e) { URL.revokeObjectURL(el.src); }
+  } catch (e) {
+    URL.revokeObjectURL(el.src);
+    // 빨리 감기를 못 만들면 원래 영상이라도 QR로 줘요
+    if (my === fastRun && S.video === v) { S.fast = Object.assign({}, v, {orig: true}); if (current === 'result') drawVideoCard(); }
+  }
 }
 const recResume = () => { try { if (REC.mr && REC.mr.state === 'paused') REC.mr.resume(); } catch (e) {} };
 const recPause = () => { try { if (REC.mr && REC.mr.state === 'recording') REC.mr.pause(); } catch (e) {} };
@@ -2210,7 +2215,9 @@ async function autoQR() {
   const my = ++qrRun, st = $('qrState'), btn = $('qrBtn'), cv = $('rQR');
   cv.style.opacity = .15; drawQRTo(cv, PAGES, 2); btn.hidden = true;
   if (!S.share) { st.textContent = '사진 QR 받기 설정이 아직 없어요'; btn.hidden = false; btn.textContent = 'QR 받기 설정하기'; return; }
-  const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.vuploaded ? '&v=' + encodeURIComponent(S.vuploaded) : ''}${S.fuploaded ? '&f=' + encodeURIComponent(S.fuploaded) : ''}`;
+  if (!S.vtoken) S.vtoken = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  // 영상이 아직 안 올라갔어도 QR은 바로 줘요: 받는 페이지가 영상이 올라올 때까지 기다렸다가 띄워요
+  const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.fuploaded ? '&f=' + encodeURIComponent(S.fuploaded) : (S.video ? '&vt=' + S.vtoken + '&s=' + encodeURIComponent(S.share) : '')}`;
   const up1 = async (v, name) => { const data = (await blobToData(v.blob)).split(',')[1]; const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name, data, mime: v.mime})}); const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.id; };
   const upVideo = async () => {
     // QR로는 빨리 감기 영상만 줘요 (원래 속도 영상은 탭 앨범·갤러리에만)
@@ -2218,7 +2225,7 @@ async function autoQR() {
     if (!S.fast) { st.textContent = '사진 QR 완성! 영상 준비 중…'; return; }
     st.textContent = '사진 QR 완성! 영상도 올리는 중…';
     try {
-      const id = await up1(S.fast, videoName().replace(/(\.\w+)$/, '_빨리감기$1')); if (my !== qrRun) return; S.fuploaded = id; drawQRTo(cv, qurl(), 2);
+      const id = await up1(S.fast, `연말네컷_${S.vtoken}_빨리감기.${S.fast.ext}`); if (my !== qrRun) return; S.fuploaded = id; drawQRTo(cv, qurl(), 2);
       st.textContent = '사진과 촬영 영상을 함께 받을 수 있어요';
     } catch (e) { if (my === qrRun) st.textContent = '사진은 받을 수 있어요 (영상은 올리지 못했어요)'; }
   };
