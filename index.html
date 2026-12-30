@@ -1408,7 +1408,7 @@ $('startHome').onclick = () => { resetSession(); go('slayout'); };
 $('slideHome').onclick = () => slideShow();
 $('trayHome').onclick = () => go('inbox');
 $('goShoot').onclick = () => { S.src = 'tab'; S.shots = Array(NSHOT(S.layout)).fill(null); S.queue = S.shots.map((_, i) => i); go('shoot'); };
-$('goPhoneCam').onclick = () => { S.src = 'phone'; S.shots = Array(NSHOT(S.layout)).fill(null); S.queue = S.shots.map((_, i) => i); go('shoot'); };
+$('goPhoneCam').onclick = () => { S.relayRoom = null; S.src = 'phone'; S.shots = Array(NSHOT(S.layout)).fill(null); S.queue = S.shots.map((_, i) => i); go('shoot'); };
 $('goInbox').onclick = () => go('inbox');
 
 /* ===== 1단계: 사진 모양 ===== */
@@ -1615,23 +1615,52 @@ setInterval(() => {
   if (remote.conn && remote.conn.open && now - lastFrame > 3500 && now - lastRecall > 6000) {
     lastRecall = now; try { remote.conn.send({t: 'recall'}); } catch (e) {}
     setLink('ok', ''); $('camStatus').lastElementChild.textContent = '폰 화면을 다시 받는 중…';
-    if (now - lastFrame > 9000) { $('camLink').hidden = false; drawQRTo($('qrCam'), `${PAGES}cam.html?c=${S.code}`, 2); }
+    if (now - lastFrame > 9000) { $('camLink').hidden = false; drawQRTo($('qrCam'), camURL(), 2); }
   }
 }, 1000);
+function camURL() {
+  if (!S.relayRoom) S.relayRoom = S.code + '-' + Math.random().toString(36).slice(2, 8);
+  const c0 = geo(S.layout).cuts[0], q = new URLSearchParams({c: S.code, n: S.shots.length || NSHOT(S.layout), t: S.timer, p: S.poseOn ? 1 : 0, a: (c0.w / c0.h).toFixed(3)});
+  if (S.share) { q.set('s', S.share); q.set('r', S.relayRoom); }
+  return `${PAGES}cam.html?${q}`;
+}
+// 실시간 연결이 안 될 때 폰이 Apps Script로 보낸 사진을 받아 와요
+let relayT = 0, relayBusy = false;
+function relayPoll(on) {
+  clearInterval(relayT); relayT = 0; if (!on || !S.share) return;
+  relayT = setInterval(async () => {
+    if (current !== 'shoot' || S.src !== 'phone') { relayPoll(false); return; }
+    if (relayBusy || remoteLive() || S.running) return; relayBusy = true;
+    try {
+      const r = await fetch(`${S.share}?room=${encodeURIComponent(S.relayRoom)}`); const j = await r.json();
+      for (const sh of (j.shots || [])) {
+        const i = +sh.n; if (!(i >= 0 && i < S.shots.length)) continue;
+        const im = await new Promise((ok, no) => { const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = 'data:image/jpeg;base64,' + sh.data; });
+        const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+        S.shots[i] = cv; S.queue = S.queue.filter(q => q !== i);
+      }
+      if (j.shots && j.shots.length) {
+        $('camLink').hidden = true; drawShootUI(); shutter();
+        const got = S.shots.filter(Boolean).length; $('startBtn').disabled = true; $('startBtn').textContent = `폰에서 사진 받는 중 ${got} / ${S.shots.length}`;
+        if (got === S.shots.length) { relayPoll(false); S.spick = []; go('spick', true); }
+      }
+    } catch (e) {} finally { relayBusy = false; }
+  }, 2500);
+}
 function attachRemote() {
   if (current !== 'shoot' || S.src !== 'phone') return;
   const live = remoteLive();
   $('camLink').hidden = !!live; $('startBtn').disabled = !live || S.running;
-  if (!live) { camLinkText(false); drawQRTo($('qrCam'), `${PAGES}cam.html?c=${S.code}`, 2); video.srcObject = null; if (!S.running) $('startBtn').textContent = '폰 연결을 기다리는 중'; return; }
+  if (!live) { if (!S.shots.some(Boolean)) { camLinkText(false); drawQRTo($('qrCam'), camURL(), 2); } else $('camLink').hidden = true; video.srcObject = null; if (!S.running && !S.shots.some(Boolean)) $('startBtn').textContent = '폰 연결을 기다리는 중'; if (!relayT) relayPoll(true); return; }
   if (video.srcObject !== remote.stream) { video.srcObject = remote.stream; lastFrame = Date.now(); video.play().catch(() => {}); }
   video.classList.toggle('mirror', S.mirror);
   if (!S.running && $('startBtn').textContent === '폰 연결을 기다리는 중') $('startBtn').textContent = '촬영 시작';
 }
 function camLinkText(swap) {
   $('camLinkTitle').innerHTML = swap ? '다른 폰으로 바꾸려면<br>그 폰으로 이 QR을 찍어 주세요' : '폰 카메라로 이 QR을 찍고<br>‘카메라 켜고 연결하기’를 눌러 주세요';
-  $('camLinkSub').textContent = swap ? '새 폰이 연결되면 지금 폰은 자동으로 연결이 끊겨요. 화면을 누르면 닫혀요.' : '연결되면 폰 카메라 화면이 여기에 실시간으로 나와요.';
+  $('camLinkSub').textContent = swap ? '새 폰이 연결되면 지금 폰은 자동으로 연결이 끊겨요. 화면을 누르면 닫혀요.' : (S.share ? '실시간 화면을 띄우려면 폰과 패드가 같은 와이파이에 연결돼 있어야 해요. 연결이 안 되면 폰에서 찍은 사진만 이 패드로 넘어오는 방식으로 자동으로 바뀌어요.' : '실시간 화면을 띄우려면 폰과 패드가 같은 와이파이에 연결돼 있어야 해요. 연결되면 폰 카메라 화면이 여기에 나와요.');
 }
-$('qrAgain').onclick = () => { if (S.running) return; const h = !$('camLink').hidden; camLinkText(remoteLive()); $('camLink').hidden = h; if (!h) drawQRTo($('qrCam'), `${PAGES}cam.html?c=${S.code}`, 2); };
+$('qrAgain').onclick = () => { if (S.running) return; const h = !$('camLink').hidden; camLinkText(remoteLive()); $('camLink').hidden = h; if (!h) drawQRTo($('qrCam'), camURL(), 2); };
 $('camLink').onclick = () => { if (remoteLive()) $('camLink').hidden = true; };
 $('mirrorBtn').onclick = () => { S.mirror = !S.mirror; S.mirrorPref = S.mirror; video.classList.toggle('mirror', S.mirror); toast(S.mirror ? '거울처럼 좌우 반전해서 찍어요' : '좌우 반전 없이 찍어요'); };
 const shotWaits = new Map();
