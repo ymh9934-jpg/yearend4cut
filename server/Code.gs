@@ -1,32 +1,24 @@
 /**
- * 연말네컷 사진 올리기 서버 (Google Apps Script)
- *
- * 탭 앱이 완성된 네컷 사진을 보내면 내 구글 드라이브의 '연말네컷 사진' 폴더에 저장하고,
- * 링크가 있는 사람은 누구나 볼 수 있게 공유한 뒤 파일 id를 돌려줘요.
- * 앱은 그 id로 QR코드를 만들어 보여 주고, 사람들은 QR을 찍어 사진을 받아 가요.
- *
- * 배포 방법
- * 1. script.google.com → 새 프로젝트 → 이 코드를 전부 붙여 넣고 저장
- * 2. 오른쪽 위 '배포' → '새 배포' → 유형: 웹 앱
- *    - 실행: 나
- *    - 액세스 권한: 모든 사용자
- * 3. 권한 허용 후 나오는 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 복사해
- *    앱 첫 화면 맨 아래 '사진 QR 설정'에 붙여 넣어요.
- *
- * 개인 Gmail 계정으로 배포해 주세요. 회사·교회 워크스페이스 계정은 외부 공유가 막혀 있을 수 있어요.
+ * 연말네컷 서버 (Google Apps Script)
+ * 1) 탭 앱이 보낸 사진·촬영 영상을 내 드라이브 '연말네컷 사진' 폴더에 저장하고,
+ *    링크가 있는 사람은 볼 수 있게 공유한 뒤 파일 id를 돌려줘요.
+ * 2) 폰과 패드가 실시간으로 연결되지 않을 때, 폰이 찍은 사진을 잠깐 맡아 뒀다가
+ *    패드가 가져가면 바로 지워요. ('연말네컷 임시' 폴더, 1시간 넘은 건 자동 정리)
  */
 
 const FOLDER_NAME = '연말네컷 사진';
+const RELAY_NAME = '연말네컷 임시';
 
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (!body.data) return out_({ok: false, error: '파일이 비어 있어요'});
+    if (body.room) return relayPut_(body);
     const bytes = Utilities.base64Decode(body.data);
     const name = String(body.name || ('연말네컷_' + Date.now() + '.jpg')).slice(0, 120);
     const mime = /^(image\/jpeg|video\/mp4|video\/webm)$/.test(body.mime || '') ? body.mime : 'image/jpeg';
     const blob = Utilities.newBlob(bytes, mime, name);
-    const file = folder_().createFile(blob);
+    const file = folder_(FOLDER_NAME).createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     return out_({ok: true, id: file.getId()});
   } catch (err) {
@@ -34,14 +26,43 @@ function doPost(e) {
   }
 }
 
-// 브라우저로 주소를 열어 보면 연결 확인용 메시지가 나와요.
-function doGet() {
-  return out_({ok: true, app: '연말네컷', folder: FOLDER_NAME});
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.room) return relayGet_(e.parameter.room);
+    // 브라우저로 주소를 열어 보면 연결 확인용 메시지가 나와요.
+    return out_({ok: true, app: '연말네컷', folder: FOLDER_NAME});
+  } catch (err) {
+    return out_({ok: false, error: String(err && err.message || err)});
+  }
 }
 
-function folder_() {
-  const it = DriveApp.getFoldersByName(FOLDER_NAME);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+// 폰 → 임시 보관
+function relayPut_(b) {
+  const room = String(b.room).replace(/[^\w-]/g, '').slice(0, 40), n = parseInt(b.n, 10);
+  if (!room || !(n >= 0 && n < 20)) return out_({ok: false, error: '잘못된 요청이에요'});
+  const name = room + '__' + n + '.jpg', folder = folder_(RELAY_NAME);
+  const old = folder.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
+  folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), 'image/jpeg', name));
+  return out_({ok: true});
+}
+
+// 패드 ← 임시 보관 (가져가면 바로 지워요)
+function relayGet_(roomRaw) {
+  const room = String(roomRaw).replace(/[^\w-]/g, '').slice(0, 40), folder = folder_(RELAY_NAME);
+  const shots = [], files = folder.getFiles(), old = Date.now() - 60 * 60 * 1000;
+  while (files.hasNext()) {
+    const f = files.next(), name = f.getName();
+    if (name.indexOf(room + '__') === 0) {
+      shots.push({n: parseInt(name.slice(room.length + 2), 10), data: Utilities.base64Encode(f.getBlob().getBytes())});
+      f.setTrashed(true);
+    } else if (f.getDateCreated().getTime() < old) f.setTrashed(true);
+  }
+  return out_({ok: true, shots: shots});
+}
+
+function folder_(name) {
+  const it = DriveApp.getFoldersByName(name);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
 }
 
 function out_(obj) {

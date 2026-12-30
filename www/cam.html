@@ -42,6 +42,8 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
 .diag{font-size:13px;color:#C9C2D6;line-height:1.6;margin-top:4px}.diag b{color:#fff;font-weight:600}
 .st i{width:10px;height:10px;border-radius:50%;background:#6B6585;flex:none}
 .st.ok i{background:#2FB67C}.st.err i{background:#E8505B}
+.wifi{font-size:13px!important;color:#FFE9A8!important;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;line-height:1.55}
+#relayBtn{margin-top:6px;min-height:40px;font-size:14px}
 .tip{font-size:13px;color:#9C95B0;margin:6px 0 0}
 </style>
 </head>
@@ -56,11 +58,13 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
       <img src="img/dabut-heart.png" alt="">
       <h1>폰을 카메라로 연결해요</h1>
       <p>카메라 화면이 포토부스 패드에 실시간으로 떠요.<br>패드를 보면서 포즈를 잡아 주세요!</p>
+      <p class="wifi">📶 실시간 화면을 띄우려면 이 폰과 패드가 <b>같은 와이파이</b>에 연결돼 있어야 해요.<br>연결이 안 되면 폰으로 찍은 사진만 패드로 보내는 방식으로 자동으로 바뀌어요.</p>
       <input id="code" inputmode="numeric" maxlength="4" placeholder="코드">
       <button class="btn" id="go">카메라 켜고 연결하기</button>
     </div>
   </div>
   <div class="bar" style="margin-bottom:10px"><button class="btn" id="shootBtn" disabled>촬영 시작</button></div>
+  <button class="pill" id="relayBtn" hidden>실시간 화면 없이 사진만 보내서 찍기</button>
   <div class="st" id="st"><i></i><span>패드 화면의 QR로 들어오면 코드가 자동으로 들어가요</span></div>
   <div class="diag" id="diag" hidden></div>
   <p class="tip">찍는 동안 화면이 꺼지지 않게 해 주세요. 세로 4컷은 폰을 가로로 눕히면 더 잘 나와요.</p>
@@ -71,12 +75,16 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
 <script>
 {
 const $ = id => document.getElementById(id);
-let code = (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 4);
+const Q = new URLSearchParams(location.search);
+let code = (Q.get('c') || '').replace(/\D/g, '').slice(0, 4);
+// 사진 보내기 방식(실시간 연결이 안 될 때): 패드가 QR에 넣어 준 정보
+const RL = {url: Q.get('s') || '', room: (Q.get('r') || '').replace(/[^\w-]/g, ''), n: Math.min(10, Math.max(1, +Q.get('n') || 6)), t: Math.min(10, Math.max(1, +Q.get('t') || 5)), pose: Q.get('p') !== '0', on: false, busy: false};
+const RL_OK = /^https:\/\/script\.google\.com\//.test(RL.url) && RL.room;
 $('code').value = code;
 $('code').oninput = e => { code = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = code; };
 
 let facing = 'environment', stream = null, peer = null, conn = null, call = null, lock = null, started = false, kicked = false;
-let AR = 0;
+let AR = +Q.get('a') || 0;
 function fitBox() { const st = document.querySelector('.stage'), b = $('box'); if (!AR) { b.style.width = '100%'; b.style.height = '100%'; b.classList.remove('framed'); $('cap').hidden = true; return; }
   const W = st.clientWidth, H = st.clientHeight; let w = W, h = W / AR; if (h > H) { h = H; w = H * AR; } b.style.width = w + 'px'; b.style.height = h + 'px'; b.classList.toggle('framed', w < W - 4 || h < H - 4); $('cap').hidden = false; $('cap').textContent = AR > 1.05 && H > W * 1.2 ? '사진에 들어가는 부분 · 폰을 가로로 눕히면 크게 보여요' : '사진에 들어가는 부분'; }
 addEventListener('resize', fitBox); addEventListener('orientationchange', () => setTimeout(fitBox, 300));
@@ -126,15 +134,17 @@ function connect() {
   clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (kicked || (conn && conn.open)) return;
     if (!peer || !peer.open) st('err', '연결 서버에 접속이 안 돼요. 이 폰의 인터넷(데이터·와이파이)이 되는지 확인하고 새로고침해 주세요.');
     else if (D.pad !== '✓') st('err', '패드를 찾지 못했어요. 패드에서 QR 화면을 다시 띄우고, 이 페이지를 새로고침해 주세요.');
-    else st('err', '패드는 찾았는데 직접 연결이 막혔어요. 폰과 탭을 같은 와이파이나 핫스팟에 붙인 뒤 새로고침해 주세요.'); }, 15000);
+    else st('err', '패드는 찾았는데 직접 연결이 막혔어요. 폰과 탭을 같은 와이파이나 핫스팟에 붙인 뒤 새로고침해 주세요.');
+    if (RL_OK) enterRelay(true); }, 15000);
+  if (RL_OK) setTimeout(() => { if (!(conn && conn.open) && !RL.on) $('relayBtn').hidden = false; }, 4000);
   const go = () => {
     try { conn && conn.close(); } catch (e) {} try { call && call.close(); } catch (e) {}
     const id = 'dadabut-y4c-' + code;
     conn = peer.connect(id, {reliable: true, metadata: {role: 'cam'}}); diag('srv', '✓');
     const pcw = setInterval(() => { const pc = conn && conn.peerConnection; if (!pc) return; if (pc.remoteDescription) diag('pad', '✓'); diag('ice', ({new: '준비', checking: '시도 중', connected: '✓', completed: '✓', failed: '실패', disconnected: '끊김', closed: '닫힘'})[pc.iceConnectionState] || pc.iceConnectionState); if (conn.open || pc.iceConnectionState === 'closed') clearInterval(pcw); }, 500);
-    conn.on('open', async () => { diag('pad', '✓'); diag('ice', '✓'); st('ok', `패드와 연결됐어요 · 코드 ${code}`); document.querySelector('.wrap').classList.add('live'); setTimeout(fitBox, 50); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
+    conn.on('open', async () => { if (RL.on) { try { conn.close(); } catch (e) {} return; } $('relayBtn').hidden = true; diag('pad', '✓'); diag('ice', '✓'); st('ok', `패드와 연결됐어요 · 코드 ${code}`); document.querySelector('.wrap').classList.add('live'); setTimeout(fitBox, 50); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
     conn.on('data', onCmd);
-    conn.on('close', () => { $('shootBtn').disabled = true; if (!started || kicked) return; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 2000); });
+    conn.on('close', () => { if (RL.on) return; $('shootBtn').disabled = true; if (!started || kicked) return; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 2000); });
   };
   if (!peer || peer.destroyed) {
     peer = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
@@ -184,7 +194,49 @@ async function onCmd(d) {
   }
 }
 $('flip').onclick = () => onCmd({t: 'flip'});
-$('shootBtn').onclick = () => { unlockAudio(); if (conn && conn.open) conn.send({t: 'start'}); };
+$('shootBtn').onclick = () => { unlockAudio(); if (RL.on) { relayShoot(); return; } if (conn && conn.open) conn.send({t: 'start'}); };
+$('relayBtn').onclick = () => enterRelay(false);
+
+/* ===== 사진 보내기 방식: 폰이 직접 카운트다운하고 찍어서, 패드 주인의 Apps Script를 거쳐 패드로 보내요 ===== */
+const POSES = ['🤭 옆 사람 보고 빵 터지기', '👉 서로 볼 콕 찌르기', '😜 제일 웃긴 표정 짓기', '🫶 다 같이 손하트', '😲 다 같이 깜짝 놀란 표정', '🤗 꽉 끌어안기', '✌️ 브이 두 개!', '🙈 부끄러운 척 얼굴 가리기', '😆 하하호호 박장대소', '🤔 다 같이 고민하는 척', '😎 시크하게 카메라 무시하기', '🐱 고양이 손 냥냥', '🙏 두 손 모아 기도 포즈', '💪 힘자랑 포즈', '🥳 만세 부르기', '🤫 쉿! 비밀 얘기하는 척', '💃 신나게 춤추는 척', '😴 꾸벅꾸벅 조는 척', '👑 왕관 쓴 척 우아하게', '🎉 하이파이브!', '🥰 얼굴 꽉 차게 다가오기', '🙆 머리 위로 큰 하트'];
+function enterRelay(auto) {
+  if (RL.on || !RL_OK) return; RL.on = true; clearTimeout(window.__lt);
+  try { conn && conn.close(); } catch (e) {} try { call && call.close(); } catch (e) {}
+  $('relayBtn').hidden = true; document.querySelector('.wrap').classList.add('live'); setTimeout(fitBox, 50);
+  st('ok', (auto ? '실시간 연결이 안 돼서 ' : '') + `사진 보내기 방식으로 찍어요 · 찍은 사진이 패드로 넘어가요`);
+  $('shootBtn').disabled = false; $('shootBtn').textContent = `촬영 시작 (${RL.n}장)`;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function relayUp(i, blob) {
+  const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  for (let k = 0; k < 3; k++) {
+    try { const r = await fetch(RL.url, {method: 'POST', body: JSON.stringify({room: RL.room, n: i, total: RL.n, data})}); const j = await r.json(); if (j.ok) return true; } catch (e) {}
+    await sleep(1500);
+  }
+  return false;
+}
+async function relayShoot() {
+  if (RL.busy) return; RL.busy = true; $('shootBtn').disabled = true; $('shootBtn').textContent = '찍는 중…';
+  const ups = [], c = $('count'), order = POSES.slice().sort(() => Math.random() - .5); let sent = 0;
+  for (let i = 0; i < RL.n; i++) {
+    const pz = RL.pose ? `<em>포즈가 생각 안 나면 → ${order[i % order.length]}</em>` : '';
+    for (let n = RL.t; n > 0; n--) { c.innerHTML = `${pz}<b>${n}</b><span>${i + 1} / ${RL.n}번째 컷</span>`; c.classList.add('on'); beep(n === 1 ? 1320 : 880, .1); await sleep(1000); }
+    c.classList.remove('on'); c.innerHTML = '';
+    const v = $('v'), vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw) { st('err', '카메라 화면을 못 잡았어요. 새로고침해 주세요.'); break; }
+    const m = Math.min(1, 2000 / Math.max(vw, vh)), cv = document.createElement('canvas'); cv.width = Math.round(vw * m); cv.height = Math.round(vh * m);
+    const x = cv.getContext('2d'); if (facing === 'user') { x.translate(cv.width, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0, cv.width, cv.height);
+    const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .88));
+    ups.push(relayUp(i, blob).then(ok => { if (ok) sent++; st('ok', `패드로 보내는 중 ${sent} / ${RL.n}`); return ok; }));
+    await sleep(700);
+  }
+  $('shootBtn').textContent = '패드로 사진 보내는 중…';
+  const res = await Promise.all(ups); RL.busy = false;
+  if (res.every(Boolean)) { st('ok', `${RL.n}장 다 보냈어요! 패드에서 사진을 골라요`); $('shootBtn').textContent = '다 보냈어요! 패드를 봐 주세요'; }
+  else { st('err', `${res.filter(x => !x).length}장을 못 보냈어요. 인터넷을 확인하고 다시 찍어 주세요.`); $('shootBtn').disabled = false; $('shootBtn').textContent = '다시 찍기'; }
+  setTimeout(() => { if (!RL.busy) { $('shootBtn').disabled = false; $('shootBtn').textContent = `다시 찍기 (${RL.n}장)`; } }, 8000);
+}
 }
 </script>
 </body>
