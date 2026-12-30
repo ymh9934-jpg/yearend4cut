@@ -44,8 +44,7 @@ input[type=text]:focus{outline:none;border-color:var(--pink)}
 
   <div class="card">
     <div class="two">
-      <div><label for="code">연결 코드</label><input type="text" id="code" inputmode="numeric" maxlength="4" placeholder="4자리"></div>
-      <div><label for="from">보내는 사람</label><input type="text" id="from" maxlength="12" placeholder="이름 (선택)"></div>
+            <div><label for="from">보내는 사람</label><input type="text" id="from" maxlength="12" placeholder="이름 (선택)"></div>
     </div>
     <div class="st" id="st"><i></i><span>패드에 연결하는 중</span></div>
   </div>
@@ -69,21 +68,20 @@ input[type=text]:focus{outline:none;border-color:var(--pink)}
 {
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-let code = (q.get('c') || '').replace(/\D/g, '').slice(0, 4);
+let code = (q.get('c') || '').replace(/[^a-z0-9]/g, '').slice(0, 32);
 try { $('from').value = localStorage.getItem('y4c-from') || ''; } catch (e) {}
 $('from').oninput = e => { try { localStorage.setItem('y4c-from', e.target.value); } catch (x) {} };
-$('code').value = code;
 
 let peer = null, conn = null, ready = false, waiters = [];
 function st(cls, text) { $('st').className = 'st ' + cls; $('st').lastElementChild.textContent = text; }
 function connect() {
-  if (!/^\d{4}$/.test(code)) { st('', '패드 화면에 보이는 4자리 코드를 넣어 주세요'); return; }
+  if (!/^[a-z0-9]{16,32}$/.test(code)) { st('err', '패드 화면의 QR을 폰 기본 카메라로 찍어서 들어와 주세요'); return; }
   if (!window.Peer) { st('err', '연결 도구를 불러오지 못했어요. 새로고침해 주세요.'); return; }
   ready = false; st('', '패드에 연결하는 중');
   clearTimeout(window.__lt); window.__lt = setTimeout(() => { if (!ready) st('err', '패드와 연결이 안 돼요. 폰과 탭을 같은 와이파이에 연결하거나, 탭을 이 폰의 핫스팟에 연결한 뒤 새로고침해 주세요.'); }, 15000);
   if (!peer || peer.destroyed) {
     peer = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
-    peer.on('error', e => { if (e.type === 'peer-unavailable') st('err', '패드를 찾지 못했어요. 코드와 패드의 사진함 화면을 확인해 주세요.'); else st('err', '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'); });
+    peer.on('error', e => { if (e.type === 'peer-unavailable') st('err', '패드를 찾지 못했어요. 패드의 사진함 화면에서 QR을 다시 찍어 주세요.'); else st('err', '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'); });
     peer.on('disconnected', () => setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 1200));
     peer.on('open', open);
   } else if (peer.open) open();
@@ -91,11 +89,10 @@ function connect() {
 function open() {
   if (conn) try { conn.close(); } catch (e) {}
   conn = peer.connect('dadabut-y4c-' + code, {reliable: true});
-  conn.on('open', () => { ready = true; st('ok', `패드와 연결됐어요 · 코드 ${code}`); });
+  conn.on('open', () => { ready = true; st('ok', '패드와 연결됐어요'); });
   conn.on('data', d => { const w = waiters.shift(); if (w) w(d && d.t === 'got'); });
   conn.on('close', () => { ready = false; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 1500); });
 }
-$('code').oninput = e => { code = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = code; if (code.length === 4) connect(); };
 connect();
 
 $('camBtn').onclick = () => $('camIn').click();

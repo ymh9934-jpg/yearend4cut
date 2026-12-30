@@ -59,13 +59,12 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
       <h1>폰을 카메라로 연결해요</h1>
       <p>카메라 화면이 포토부스 패드에 실시간으로 떠요.<br>패드를 보면서 포즈를 잡아 주세요!</p>
       <p class="wifi">📶 실시간 화면을 띄우려면 이 폰과 패드가 <b>같은 와이파이</b>에 연결돼 있어야 해요.<br>연결이 안 되면 폰으로 찍은 사진만 패드로 보내는 방식으로 자동으로 바뀌어요.</p>
-      <input id="code" inputmode="numeric" maxlength="4" placeholder="코드">
       <button class="btn" id="go">카메라 켜고 연결하기</button>
     </div>
   </div>
   <div class="bar" style="margin-bottom:10px"><button class="btn" id="shootBtn" disabled>촬영 시작</button></div>
   <button class="pill" id="relayBtn" hidden>실시간 화면 없이 사진만 보내서 찍기</button>
-  <div class="st" id="st"><i></i><span>패드 화면의 QR로 들어오면 코드가 자동으로 들어가요</span></div>
+  <div class="st" id="st"><i></i><span>패드 화면의 QR을 폰 카메라로 찍어서 들어와 주세요</span></div>
   <div class="diag" id="diag" hidden></div>
   <p class="tip">찍는 동안 화면이 꺼지지 않게 해 주세요. 세로 4컷은 폰을 가로로 눕히면 더 잘 나와요.</p>
 </div>
@@ -76,12 +75,10 @@ input{width:150px;min-height:52px;border-radius:14px;border:1.5px solid rgba(255
 {
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-let code = (Q.get('c') || '').replace(/\D/g, '').slice(0, 4);
+let code = (Q.get('c') || '').replace(/[^a-z0-9]/g, '').slice(0, 32);
 // 사진 보내기 방식(실시간 연결이 안 될 때): 패드가 QR에 넣어 준 정보
-const RL = {url: Q.get('s') || '', room: (Q.get('r') || '').replace(/[^\w-]/g, ''), n: Math.min(10, Math.max(1, +Q.get('n') || 6)), t: Math.min(10, Math.max(1, +Q.get('t') || 5)), pose: Q.get('p') !== '0', on: false, busy: false};
+const RL = {url: Q.get('s') || '', key: (Q.get('k') || '').replace(/[^a-z0-9]/g, ''), room: (Q.get('r') || '').replace(/[^\w-]/g, ''), n: Math.min(10, Math.max(1, +Q.get('n') || 6)), t: Math.min(10, Math.max(1, +Q.get('t') || 5)), pose: Q.get('p') !== '0', on: false, busy: false};
 const RL_OK = /^https:\/\/script\.google\.com\//.test(RL.url) && RL.room;
-$('code').value = code;
-$('code').oninput = e => { code = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = code; };
 
 let facing = 'environment', stream = null, peer = null, conn = null, call = null, lock = null, started = false, kicked = false;
 let AR = +Q.get('a') || 0;
@@ -116,7 +113,7 @@ function watchCall() {
   const pc = call && call.peerConnection; if (!pc) return;
   pc.addEventListener('iceconnectionstatechange', () => {
     const s = pc.iceConnectionState;
-    if (s === 'connected' || s === 'completed') st('ok', `패드에 화면을 보내는 중 · 코드 ${code}`);
+    if (s === 'connected' || s === 'completed') st('ok', '패드에 화면을 보내는 중');
     if (s === 'failed' || s === 'disconnected') { st('err', '화면 연결이 끊겼어요. 다시 연결하는 중'); setTimeout(() => revive(true), 1500); }
   });
 }
@@ -124,7 +121,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
 setInterval(() => { if (started && !document.hidden && !camLive()) revive(false); }, 3000);
 
 $('go').onclick = async () => {
-  if (!/^\d{4}$/.test(code)) { $('code').focus(); st('err', '패드 화면에 보이는 4자리 코드를 넣어 주세요'); return; }
+  if (!/^[a-z0-9]{16,32}$/.test(code)) { st('err', '패드 화면의 QR을 폰 기본 카메라로 다시 찍어서 들어와 주세요'); return; }
   try { unlockAudio(); await getCam(); } catch (e) { st('err', '카메라를 켤 수 없어요. 사파리/크롬 설정에서 카메라 권한을 허용해 주세요.'); return; }
   $('intro').hidden = true; $('intro').style.display = 'none'; started = true; kicked = false; wake(); connect();
 };
@@ -142,7 +139,7 @@ function connect() {
     const id = 'dadabut-y4c-' + code;
     conn = peer.connect(id, {reliable: true, metadata: {role: 'cam'}}); diag('srv', '✓');
     const pcw = setInterval(() => { const pc = conn && conn.peerConnection; if (!pc) return; if (pc.remoteDescription) diag('pad', '✓'); diag('ice', ({new: '준비', checking: '시도 중', connected: '✓', completed: '✓', failed: '실패', disconnected: '끊김', closed: '닫힘'})[pc.iceConnectionState] || pc.iceConnectionState); if (conn.open || pc.iceConnectionState === 'closed') clearInterval(pcw); }, 500);
-    conn.on('open', async () => { if (RL.on) { try { conn.close(); } catch (e) {} return; } $('relayBtn').hidden = true; diag('pad', '✓'); diag('ice', '✓'); st('ok', `패드와 연결됐어요 · 코드 ${code}`); document.querySelector('.wrap').classList.add('live'); setTimeout(fitBox, 50); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
+    conn.on('open', async () => { if (RL.on) { try { conn.close(); } catch (e) {} return; } $('relayBtn').hidden = true; diag('pad', '✓'); diag('ice', '✓'); st('ok', '패드와 연결됐어요'); document.querySelector('.wrap').classList.add('live'); setTimeout(fitBox, 50); $('shootBtn').disabled = false; $('shootBtn').textContent = '촬영 시작'; try { if (!camLive()) await getCam(); } catch (e) {} conn.send({t: 'facing', facing}); call = peer.call(id, stream, {metadata: {role: 'cam'}}); watchCall(); });
     conn.on('data', onCmd);
     conn.on('close', () => { if (RL.on) return; $('shootBtn').disabled = true; if (!started || kicked) return; st('err', '연결이 끊겼어요. 다시 연결하는 중'); setTimeout(connect, 2000); });
   };
@@ -210,7 +207,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function relayUp(i, blob) {
   const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   for (let k = 0; k < 3; k++) {
-    try { const r = await fetch(RL.url, {method: 'POST', body: JSON.stringify({room: RL.room, n: i, total: RL.n, data})}); const j = await r.json(); if (j.ok) return true; } catch (e) {}
+    try { const r = await fetch(RL.url, {method: 'POST', body: JSON.stringify({key: RL.key, room: RL.room, n: i, total: RL.n, data})}); const j = await r.json(); if (j.ok) return true; } catch (e) {}
     await sleep(1500);
   }
   return false;

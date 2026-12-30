@@ -507,10 +507,11 @@ const S = {
   pen: {c: '#FF5C93', w: 14}, tcolor: '#FFFFFF',
   tray: [], pick: [], shots: [null, null, null, null], queue: [], facing: 'user', stream: null, running: false, src: 'tab', mirror: true, mirrorPref: true, rec: saved.rec ?? true, poseOn: saved.poseOn ?? true, poses: [], video: null, vuploaded: null,
   fortune: '', receiptNo: 42,
-  share: saved.share || SHARE_URL_BUILTIN, code: saved.code || String(1000 + Math.floor(Math.random() * 9000)), uploaded: null
+  share: saved.share || SHARE_URL_BUILTIN, code: /^[a-z0-9]{16}$/.test(saved.code || '') ? saved.code : rid(16), skey: /^[a-z0-9]{24}$/.test(saved.skey || '') ? saved.skey : rid(24), uploaded: null
 };
 S.cat = 'color';
-const remember = () => { try { localStorage.setItem('y4c3', JSON.stringify({layout:S.layout, theme:S.theme, phrase:S.phrase, title:S.title, showDate:S.showDate, timer:S.timer, share:S.share, code:S.code, rec:S.rec, poseOn:S.poseOn})); } catch (e) {} };
+function rid(n) { const a = new Uint8Array(n), c = 'abcdefghijklmnopqrstuvwxyz0123456789'; crypto.getRandomValues(a); return [...a].map(x => c[x % 36]).join(''); }
+const remember = () => { try { localStorage.setItem('y4c3', JSON.stringify({layout:S.layout, theme:S.theme, phrase:S.phrase, title:S.title, showDate:S.showDate, timer:S.timer, share:S.share, code:S.code, skey:S.skey, rec:S.rec, poseOn:S.poseOn})); } catch (e) {} };
 remember();
 
 /* ===== 이미지 ===== */
@@ -1619,9 +1620,9 @@ setInterval(() => {
   }
 }, 1000);
 function camURL() {
-  if (!S.relayRoom) S.relayRoom = S.code + '-' + Math.random().toString(36).slice(2, 8);
+  if (!S.relayRoom) S.relayRoom = rid(20);
   const c0 = geo(S.layout).cuts[0], q = new URLSearchParams({c: S.code, n: S.shots.length || NSHOT(S.layout), t: S.timer, p: S.poseOn ? 1 : 0, a: (c0.w / c0.h).toFixed(3)});
-  if (S.share) { q.set('s', S.share); q.set('r', S.relayRoom); }
+  if (S.share) { q.set('s', S.share); q.set('r', S.relayRoom); q.set('k', S.skey); }
   return `${PAGES}cam.html?${q}`;
 }
 // 실시간 연결이 안 될 때 폰이 Apps Script로 보낸 사진을 받아 와요
@@ -1833,7 +1834,7 @@ document.addEventListener('visibilitychange', () => {
 let peer = null, conns = new Set(), linkState = 'wait', idRetry = 0; const remote = {conn: null, stream: null, call: null};
 function setLink(state, text) {
   linkState = state;
-  const cs = $('camStatus'); if (cs) { cs.className = 'status' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : ''); cs.lastElementChild.textContent = state === 'ok' ? `폰 기다리는 중 · 코드 ${S.code}` : text; } const el = $('linkStatus'); el.className = 'status' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
+  const cs = $('camStatus'); if (cs) { cs.className = 'status' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : ''); cs.lastElementChild.textContent = state === 'ok' ? '폰 기다리는 중' : text; } const el = $('linkStatus'); el.className = 'status' + (state === 'ok' ? ' ok' : state === 'err' ? ' err' : '');
   el.lastElementChild.textContent = text;
 }
 function ensurePeer() {
@@ -1841,13 +1842,13 @@ function ensurePeer() {
   if (peer && !peer.destroyed) { if (peer.disconnected) peer.reconnect(); return; }
   setLink('wait', '연결 준비 중');
   peer = new Peer('dadabut-y4c-' + S.code, {config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
-  peer.on('open', () => { idRetry = 0; setLink('ok', `받을 준비 완료 · 코드 ${S.code}`); });
+  peer.on('open', () => { idRetry = 0; setLink('ok', '받을 준비 완료'); });
   peer.on('disconnected', () => { setLink('wait', '다시 연결하는 중'); setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
   peer.on('error', e => {
     if (e.type === 'unavailable-id') {
       // 앱을 잠깐 나갔다 오면 서버가 예전 연결을 아직 붙잡고 있을 수 있어요 → 같은 코드로 몇 번 더 시도해요
       peer.destroy(); peer = null; idRetry++;
-      if (idRetry > 6) { S.code = String(1000 + Math.floor(Math.random() * 9000)); remember(); idRetry = 0; }
+      if (idRetry > 6) { S.code = rid(16); remember(); idRetry = 0; }
       setLink('wait', '다시 연결하는 중'); setTimeout(() => { ensurePeer(); if (current === 'inbox') drawQR(); attachRemote(); }, idRetry ? 4000 : 0); return;
     }
     if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') setLink('err', '인터넷 연결을 확인해 주세요');
@@ -2199,7 +2200,7 @@ async function uploadForQR(getB64, name, known) {
   try {
     const data = await getB64();
     const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 60000);
-    const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name, data}), signal: ctrl.signal});
+    const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({key: S.skey, name, data}), signal: ctrl.signal});
     clearTimeout(tm);
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || '서버 오류');
@@ -2218,7 +2219,7 @@ async function autoQR() {
   if (!S.vtoken) S.vtoken = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   // 영상이 아직 안 올라갔어도 QR은 바로 줘요: 받는 페이지가 영상이 올라올 때까지 기다렸다가 띄워요
   const qurl = () => `${PAGES}p.html?id=${encodeURIComponent(S.uploaded)}${S.fuploaded ? '&f=' + encodeURIComponent(S.fuploaded) : (S.video ? '&vt=' + S.vtoken + '&s=' + encodeURIComponent(S.share) : '')}`;
-  const up1 = async (v, name) => { const data = (await blobToData(v.blob)).split(',')[1]; const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name, data, mime: v.mime})}); const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.id; };
+  const up1 = async (v, name) => { const data = (await blobToData(v.blob)).split(',')[1]; const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({key: S.skey, name, data, mime: v.mime})}); const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.id; };
   const upVideo = async () => {
     // QR로는 빨리 감기 영상만 줘요 (원래 속도 영상은 탭 앨범·갤러리에만)
     if (!S.video || S.fuploaded) return;
@@ -2234,14 +2235,14 @@ async function autoQR() {
   try {
     const data = finalData().split(',')[1];
     const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 60000);
-    const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({name: fileName(), data}), signal: ctrl.signal});
+    const r = await fetch(S.share, {method: 'POST', body: JSON.stringify({key: S.skey, name: fileName(), data}), signal: ctrl.signal});
     clearTimeout(tm); const j = await r.json(); if (!j.ok) throw new Error(j.error || '서버 오류');
     if (my !== qrRun) return;
     S.uploaded = j.id; drawQRTo(cv, qurl(), 2); cv.style.opacity = 1; st.textContent = '폰 기본 카메라로 찍어 주세요'; upVideo();
     if (S.albumId) { const p = album.find(x => x.id === S.albumId); if (p) { p.driveId = j.id; try { await dbDo('readwrite', s2 => s2.put(p)); } catch (e) {} } }
   } catch (e) {
     if (my !== qrRun) return;
-    st.textContent = e.name === 'AbortError' ? '시간이 너무 오래 걸렸어요' : '올리지 못했어요. 인터넷을 확인해 주세요'; btn.hidden = false; btn.textContent = 'QR 다시 만들기';
+    st.textContent = e.name === 'AbortError' ? '시간이 너무 오래 걸렸어요' : /열쇠/.test(e.message) ? e.message : '올리지 못했어요. 인터넷을 확인해 주세요'; btn.hidden = false; btn.textContent = 'QR 다시 만들기';
   }
 }
 $('qrBtn').onclick = () => { if (!S.share) openSettings(true); else autoQR(); };
