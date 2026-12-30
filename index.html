@@ -110,6 +110,29 @@ input:focus{outline:none;border-color:var(--pink)}
 .ft span{font-size:14px;line-height:1.25;text-align:center}
 .ft.on{outline:3px solid var(--pink);outline-offset:1px}
 .kfoot{margin-top:14px}
+.kfoot.row{display:flex;gap:12px}
+.fmk{flex:1;min-height:0;display:flex;gap:20px;margin-top:10px}
+.fmprev{width:40%;flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
+.fmprev canvas{flex:1;min-height:0;max-width:100%;object-fit:contain;touch-action:none;filter:drop-shadow(0 14px 22px rgba(90,40,80,.22))}
+.fmpanel{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:2px 4px 10px}
+.fmg{display:flex;flex-direction:column;gap:8px}.fmg>b{font-family:var(--round);font-weight:400;font-size:18px}
+.fmg .row{display:flex;gap:8px;align-items:center}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sws button,.sws label{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;position:relative;overflow:hidden}
+.sws.small button,.sws.small label{width:32px;height:32px}
+.sws .on{box-shadow:0 0 0 3px var(--pink)}
+.sws label{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}.sws label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.fmlogos{display:flex;flex-wrap:wrap;gap:8px}
+.fmlogos button{width:64px;height:64px;border-radius:14px;border:2px solid var(--line);background:#fff center/contain no-repeat;padding:0}
+.fmlogos button.on{border-color:var(--pink);border-width:3px}
+.fmsel{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.6);border-radius:16px;padding:10px 12px}
+.fmsel label{display:flex;align-items:center;gap:10px;font-size:15px}.fmsel input[type=range]{flex:1;accent-color:var(--pink)}
+.pill.danger{color:#C0364A}
+.fmchk{display:flex;align-items:center;gap:8px;font-size:15px}.fmchk input{width:22px;height:22px;accent-color:var(--pink)}
+.ft.make{justify-content:center;border:2px dashed var(--pink);background:rgba(255,255,255,.6);min-height:190px;color:var(--pink);font-family:var(--round);font-size:18px}
+.ft.make big{font-size:44px;line-height:1}
+.ft{position:relative}.ft .fedit{position:absolute;right:6px;top:6px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:18px}
 
 /* 촬영 */
 #shoot{background:var(--deep);color:#F7F1E3;padding-left:0;padding-right:0}
@@ -283,6 +306,33 @@ input:focus{outline:none;border-color:var(--pink)}
     </div>
   </div>
   <div class="kfoot"><button class="btn" id="toMode">이 프레임으로 다음</button></div>
+</section>
+
+<section class="screen" id="fmaker">
+  <div class="khead"><button class="kback" id="fmBack">‹ 프레임 고르기</button><h2 class="ktitle" style="margin:0;flex:1;text-align:center">내 프레임 만들기</h2><span style="width:120px"></span></div>
+  <div class="fmk">
+    <div class="fmprev"><canvas id="fmCv"></canvas><p class="hint">로고는 끌어서 옮기고, 두 손가락으로 크기를 바꿔요</p></div>
+    <div class="fmpanel" id="fmPanel">
+      <label class="fmg"><b>프레임 이름</b><input type="text" id="fmName" maxlength="16" placeholder="예: 우리 청년부 성탄"></label>
+      <div class="fmg"><b>바탕색</b><div class="sws" id="fmBgSw"></div></div>
+      <div class="fmg"><b>무늬</b><div class="chips" id="fmPat"></div><div class="sws small" id="fmPatSw"></div></div>
+      <div class="fmg"><b>글자색</b><div class="sws" id="fmInkSw"></div></div>
+      <div class="fmg"><b>글씨체</b><div class="chips" id="fmFont"></div></div>
+      <div class="fmg"><b>글자</b><input type="text" id="fmPhrase" maxlength="18" placeholder="큰 글씨 (예: Merry Christmas)"><div class="row"><input type="text" id="fmTitle" maxlength="20" placeholder="작은 글씨 (모임 이름)"><button class="pill" id="fmDate">날짜 ✓</button></div></div>
+      <div class="fmg"><b>사진 모서리</b><div class="chips" id="fmRad"></div></div>
+      <div class="fmg"><b>로고 · 그림</b>
+        <div class="fmlogos" id="fmLogos"></div>
+        <button class="btn ghost" id="fmAdd">＋ 로고 사진 올리기</button><input type="file" id="fmFile" accept="image/*" hidden>
+        <div class="fmsel" id="fmSel" hidden>
+          <label>크기 <input type="range" id="fmSize" min="4" max="90" step="1"></label>
+          <label>회전 <input type="range" id="fmRot" min="-45" max="45" step="1"></label>
+          <div class="row"><button class="pill" id="fmClear">흰 배경 지우기</button><button class="pill" id="fmDup">하나 더</button><button class="pill danger" id="fmDel">이 로고 빼기</button></div>
+        </div>
+        <label class="fmchk"><input type="checkbox" id="fmStk" checked> 올린 로고를 꾸미기 스티커로도 쓰기</label>
+      </div>
+    </div>
+  </div>
+  <div class="kfoot row"><button class="btn ghost" id="fmRemove" hidden style="flex:0 0 auto;width:auto">이 프레임 지우기</button><button class="btn" id="fmSave">저장하고 이 프레임 쓰기</button></div>
 </section>
 
 <section class="screen" id="smode">
@@ -465,6 +515,10 @@ remember();
 
 /* ===== 이미지 ===== */
 const IMG = {};
+const MY_KEY = 'y4c-myframes';
+const myLogoKey = (id, i) => 'ml-' + id + '-' + i;
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+const MK = {on: false, t: null, sel: -1, editId: null, prevTheme: null, del: 0};
 function loadImg(key, src) { return new Promise(r => { const i = new Image(); i.onload = () => { IMG[key] = i; r(i); }; i.onerror = () => r(null); i.src = src; }); }
 const imgReady = Promise.all([loadImg('d-heart', 'img/dabut-heart.png'), loadImg('d-book', 'img/dabut-book.png'), loadImg('d-coffee', 'img/dabut-coffee.png'), loadImg('logo', LOGO_SRC)]);
 
@@ -918,6 +972,8 @@ function paintV2(c, t, g, opt, drawCells) {
     c.strokeStyle = `rgba(${t.dot},.7)`; c.lineCap = 'round';
     for (let i = 0; i < 22; i++) { const x = R() * W, y = R() * (H - g.foot * .5), r = 16 + R() * 20; c.lineWidth = r * .16; flakeAt(c, x, y, r); }
     c.restore();
+  } else if (t.tpl === 'custom') {
+    c.fillStyle = t.bg; c.fillRect(0, 0, W, H); paintPattern(c, t.pat, t.patCol, W, H);
   } else { c.fillStyle = t.bg; c.fillRect(0, 0, W, H); }
   if (t.tpl === 'film') { c.fillStyle = t.sub; for (const x of [22, W - 58]) for (let y = 26; y < H - 30; y += 64) { rr(c, x, y, 36, 40, 7); c.fill(); } }
   if (t.tpl === 'charmini') { c.save(); c.strokeStyle = t.acc; c.lineWidth = 4; rr(c, 18, 18, W - 36, H - 36, 28); c.stroke(); c.restore(); }
@@ -982,7 +1038,7 @@ function paintV2(c, t, g, opt, drawCells) {
   if (t.tpl === 'snow') { const ch = g.foot * 1.25, cw = ch / CHAR_AR.snowman; drawChar(c, 'snowman', W - g.pad - cw / 2 + 4, H - ch / 2 - 14, cw); const c2 = ch * .62, w2 = c2 / CHAR_AR.snowman; c.save(); c.translate(g.pad + w2 / 2 - 4, H - c2 / 2 - 12); c.rotate(-.08); drawChar(c, 'snowman', 0, 0, w2); c.restore(); x0 = g.pad + w2 + 6; x1 = W - g.pad - cw - 6; }
   if (t.tpl === 'char') { const ch = Math.min(g.foot * .95, 300), cw = ch / (CHAR_AR[t.char] || 1); drawChar(c, t.char, W - g.pad - cw / 2, H - g.foot / 2 - 8, cw); x1 = W - g.pad - cw - 10; }
   if (t.tpl === 'dabut' && IMG[t.img]) { const im = IMG[t.img], ih = g.foot * .92, iw = ih * im.width / im.height; c.drawImage(im, W - g.pad - iw + 10, H - ih - 10, iw, ih); x1 = W - g.pad - iw; }
-  const ph = S.phrase, cx = (x0 + x1) / 2, maxW = x1 - x0;
+  const ph = t.id === '__draft' ? t.phrase : S.phrase, cx = (x0 + x1) / 2, maxW = x1 - x0;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   if (t.tpl === 'pass') {
     const y0 = top + 20; c.save(); c.setLineDash([2, 14]); c.lineCap = 'round'; c.strokeStyle = t.sub; c.lineWidth = 6; c.beginPath(); c.moveTo(g.pad, y0); c.lineTo(W - g.pad, y0); c.stroke(); c.restore();
@@ -1003,8 +1059,27 @@ function paintV2(c, t, g, opt, drawCells) {
   let y = top + (g.foot - total) / 2 + (t.tpl === 'noel' ? 34 : 0);
   if (ph) { fitFont(c, t.font, P, ph, maxW); c.fillStyle = t.ink; c.fillText(ph, cx, y + P * .52); y += P * 1.05 + 26; }
   const L = IMG.logo;
-  if (L) { const lh = Q * 1.6, lw = lh * L.width / L.height; c.drawImage(L, cx - lw / 2 - 0, y - lh * .25, lw, lh); }
+  if (t.tpl === 'custom') { const sub = [t.title || '', t.date === false ? '' : dt].filter(Boolean).join('   ·   '); if (sub) smallLine(c, sub, cx, y + Q / 2, t.sub, Q); drawMyLogos(c, t, W, H); }
+  else if (L) { const lh = Q * 1.6, lw = lh * L.width / L.height; c.drawImage(L, cx - lw / 2 - 0, y - lh * .25, lw, lh); }
   else smallLine(c, `${title.toUpperCase()}   ·   ${dt}`, cx, y + Q / 2, t.sub, Q);
+}
+function paintPattern(c, pat, col, W, H) {
+  if (!pat || pat === 'none') return;
+  c.save(); c.fillStyle = col; c.strokeStyle = col; const R = rng(5);
+  if (pat === 'dot') { for (let y = 20; y < H; y += 56) for (let x = (y / 56 % 2) * 28 + 14; x < W; x += 56) { c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } }
+  if (pat === 'stripe') { c.lineWidth = 22; for (let x = -H; x < W; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + H, H); c.stroke(); } }
+  if (pat === 'check') { c.globalAlpha = .55; for (let y = 0; y < H; y += 60) for (let x = ((y / 60) % 2) * 60; x < W; x += 120) c.fillRect(x, y, 60, 60); }
+  if (pat === 'heart') { for (let y = 40; y < H; y += 110) for (let x = (y / 110 % 2) * 55 + 30; x < W; x += 110) { c.save(); c.translate(x, y); c.rotate((R() - .5) * .6); heartPath(c, 0, 0, 36); c.fill(); c.restore(); } }
+  if (pat === 'star') { for (let i = 0; i < 70; i++) { starPath(c, R() * W, R() * H, 10 + R() * 18, 5, .45); c.fill(); } }
+  if (pat === 'snow') { c.lineCap = 'round'; for (let i = 0; i < 40; i++) { const r = 14 + R() * 18; c.lineWidth = r * .16; flakeAt(c, R() * W, R() * H, r); } for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(R() * W, R() * H, 3 + R() * 6, 0, 7); c.fill(); } }
+  if (pat === 'grid') { c.lineWidth = 3; c.globalAlpha = .7; for (let x = 0; x < W; x += 48) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } for (let y = 0; y < H; y += 48) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } }
+  c.restore();
+}
+function drawMyLogos(c, t, W, H) {
+  (t.logos || []).forEach((l, i) => { const im = IMG[myLogoKey(t.id, i)]; if (!im) return; const w = l.w * W, h = w * im.height / im.width;
+    c.save(); c.translate(l.x * W, l.y * H); c.rotate((l.r || 0) * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h);
+    if (MK.on && MK.t === t && MK.sel === i) { c.strokeStyle = '#FF6F9A'; c.lineWidth = 6; c.setLineDash([16, 10]); c.strokeRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16); }
+    c.restore(); });
 }
 
 /* v2 프레임 목록 */
@@ -1044,7 +1119,8 @@ for (const [k, name, cat, bg, bg2, ink, acc] of CHAR_SET) {
 const V2_CATS = [{id: 'basic', name: '심플'}, {id: 'y2k', name: 'Y2K·필름'}, {id: 'cute', name: '리본·사꾸'}, {id: 'concept', name: '콘셉트'}, {id: 'char', name: '캐릭터'}, {id: 'dabut', name: '다붓이'}, {id: 'noel', name: '성탄'}];
 V2.forEach(t => { t.v2 = true; t.dark = ['#141414', '#111111', '#0F0F0F', '#2A211C', '#4A342A', '#8E1F2F', '#1F3D2E', '#7E1E24', '#1B2340', '#1D2347', '#26345C'].includes(t.bg); });
 THEMES.splice(0, THEMES.length, ...V2);
-CATS.splice(0, CATS.length, ...V2_CATS);
+CATS.splice(0, CATS.length, {id: 'my', name: '내 프레임'}, ...V2_CATS);
+regMyFrames();
 if (!THEMES.some(t => t.id === S.theme)) S.theme = 's-milk';
 S.cat = (THEMES.find(t => t.id === S.theme) || THEMES[0]).cat;
 
@@ -1319,7 +1395,7 @@ function drawHome() {
   const m = $('mascot'), x = m.getContext('2d'); x.clearRect(0, 0, m.width, m.height);
   drawChar(x, 'gyul', 90, 140, 130); drawChar(x, 'cocoa', 240, 130, 140); drawChar(x, 'hoppang', 395, 150, 150);
   $('frameCount').textContent = `프레임 ${THEMES.length}가지`;
-  if (!featIds) { const cats = CATS.map(c => c.id).sort(() => Math.random() - .5).slice(0, 4); featIds = cats.map(cid => { const l = THEMES.filter(t => t.cat === cid); return l[Math.floor(Math.random() * l.length)].id; }); }
+  if (!featIds) { const cats = CATS.map(c => c.id).filter(id => id !== 'my' && THEMES.some(t => t.cat === id)).sort(() => Math.random() - .5).slice(0, 4); featIds = cats.map(cid => { const l = THEMES.filter(t => t.cat === cid); return l[Math.floor(Math.random() * l.length)].id; }); }
   $('featured').innerHTML = featIds.map(id => `<div><img alt=""><small>${esc(THEMES.find(t => t.id === id).name)}</small></div>`).join('');
   [...$('featured').children].forEach((d, i) => { d.querySelector('img').src = frameThumb(featIds[i], 'strip', .2); });
   updateBadges();
@@ -1352,22 +1428,140 @@ let fio = null;
 function drawFramePicker() {
   $('fcats').innerHTML = PICK_CATS.map(c => { const n = c.id === 'all' ? THEMES.length : THEMES.filter(t => t.cat === c.id).length; return `<button class="chip${c.id === S.fcat ? ' on' : ''}" data-fc="${c.id}">${esc(c.name)} ${n}</button>`; }).join('');
   const list = framesFor(), g = $('fgrid');
-  g.innerHTML = list.length ? list.map(t => `<button class="ft${t.id === S.theme ? ' on' : ''}" data-th="${t.id}"><img alt=""><span>${esc(t.name)}</span></button>`).join('') : '<div class="empty">찾는 프레임이 없어요</div>';
+  const make = (S.fcat === 'my' || S.fcat === 'all') && !fquery.trim() ? '<button class="ft make" id="fmNew"><big>＋</big><span>내 프레임 만들기</span><small style="font-size:13px;color:var(--mute)">로고·색·글자를 직접</small></button>' : '';
+  g.innerHTML = make + (list.length ? list.map(t => `<button class="ft${t.id === S.theme ? ' on' : ''}" data-th="${t.id}"><img alt=""><span>${esc(t.name)}</span>${t.cat === 'my' ? `<span class="fedit" data-edit="${t.id}" role="button" aria-label="고치기">✎</span>` : ''}</button>`).join('') : (make ? '' : '<div class="empty">찾는 프레임이 없어요</div>'));
   if (fio) fio.disconnect();
   fio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const b = e.target; b.querySelector('img').src = frameThumb(b.dataset.th, S.layout, S.layout === 'strip' ? .12 : .16); fio.unobserve(b); } }), {root: g, rootMargin: '200px'});
-  [...g.querySelectorAll('.ft')].forEach(b => fio.observe(b));
+  [...g.querySelectorAll('.ft[data-th]')].forEach(b => fio.observe(b));
   drawFramePreview();
 }
 function drawFramePreview() { render($('fpv'), .36, {empty: true}); $('fname').textContent = (THEMES.find(t => t.id === S.theme) || {}).name || ''; }
 $('fcats').onclick = e => { const b = e.target.closest('[data-fc]'); if (!b) return; S.fcat = b.dataset.fc; drawFramePicker(); $('fgrid').scrollTop = 0; };
 $('fgrid').onclick = e => {
-  const b = e.target.closest('.ft'); if (!b) return;
+  if (e.target.closest('#fmNew')) { openMaker(null); return; }
+  const ed = e.target.closest('[data-edit]'); if (ed) { openMaker(ed.dataset.edit); return; }
+  const b = e.target.closest('.ft'); if (!b || !b.dataset.th) return;
   if (b.dataset.th === 'fortune' && S.theme === 'fortune') S.fortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
-  S.theme = b.dataset.th; S.cat = (THEMES.find(t => t.id === S.theme) || {}).cat || S.cat; remember();
+  S.theme = b.dataset.th; S.cat = (THEMES.find(t => t.id === S.theme) || {}).cat || S.cat; applyMyText(); remember();
   [...$('fgrid').children].forEach(x => x.classList.toggle('on', x === b)); drawFramePreview();
 };
 $('fsearch').oninput = e => { fquery = e.target.value; drawFramePicker(); };
 $('toMode').onclick = () => go('smode');
+
+/* ===== 내 프레임 만들기 ===== */
+function myFrames() { try { return JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { return []; } }
+function finishMy(t) { return Object.assign(t, {cat: 'my', tpl: 'custom', v2: true, dark: lum(t.bg) < .45, sub: t.ink + 'B3', top: 56, gap: 28, foot: 300, footG: 260}); }
+function loadMyLogo(t, i) {
+  const l = t.logos[i];
+  return new Promise(res => { const im = new Image(); im.onload = () => { IMG[myLogoKey(t.id, i)] = l.clear ? clearWhite(im) : im; res(); }; im.onerror = () => res(); im.src = l.src; });
+}
+function clearWhite(im) {
+  const cv = document.createElement('canvas'); cv.width = im.naturalWidth || im.width; cv.height = im.naturalHeight || im.height; const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const m = Math.min(a[i], a[i + 1], a[i + 2]); if (m > 238) a[i + 3] = 0; else if (m > 212) a[i + 3] = Math.round(a[i + 3] * (238 - m) / 26); }
+  x.putImageData(d, 0, 0); return cv;
+}
+function regMyFrames() {
+  for (let i = THEMES.length - 1; i >= 0; i--) if (THEMES[i].cat === 'my') THEMES.splice(i, 1);
+  const list = myFrames().map(finishMy); THEMES.unshift(...list);
+  Promise.all(list.flatMap(t => t.logos.map((_, i) => loadMyLogo(t, i)))).then(() => { thumbCache.clear && thumbCache.clear(); if (current === 'sframe') drawFramePicker(); if (current === 'slayout') drawLayoutStep(); });
+}
+function applyMyText() { const t = THEMES.find(x => x.id === S.theme); if (!t || t.cat !== 'my') return; S.phrase = t.phrase || ''; S.title = t.title || ''; S.showDate = t.date !== false; }
+function myStickers() { const out = []; THEMES.forEach(t => { if (t.cat === 'my' && t.stk !== false) t.logos.forEach((l, i) => { const k = myLogoKey(t.id, i); if (IMG[k] && !out.some(o => IMG[o] === IMG[k])) out.push(k); }); }); return out; }
+
+const MK_BG = ['#FFFFFF', '#FFF6EC', '#FFE3EC', '#FFD1DC', '#E8E0FF', '#D9ECFF', '#DDF5E8', '#FFF3B8', '#F4E1C8', '#1F2A44', '#3A2A40', '#8E1F2F', '#1F3D2E', '#111111'];
+const MK_INK = ['#3A2A40', '#111111', '#FFFFFF', '#FF6F9A', '#6E5BD6', '#2E7DD7', '#2F9D6A', '#C0364A', '#B07A2A'];
+const MK_PATS = [['none', '없음'], ['dot', '물방울'], ['stripe', '줄무늬'], ['check', '체크'], ['grid', '모눈'], ['heart', '하트'], ['star', '별'], ['snow', '눈송이']];
+const MK_FONTS = [['cute', '동글'], ['serif', '명조'], ['hand', '손글씨'], ['grot', '모던'], ['pixel', '픽셀']];
+function swatches(el, list, val, key) { el.innerHTML = list.map(c => `<button class="${c.toLowerCase() === (val || '').toLowerCase() ? 'on' : ''}" data-${key}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('') + `<label aria-label="직접 고르기"><input type="color" data-${key}-pick value="${val && val.length === 7 ? val : '#ffffff'}"></label>`; }
+function openMaker(id) {
+  const src = id ? myFrames().find(f => f.id === id) : null;
+  MK.editId = id; MK.prevTheme = S.theme; MK.sel = -1; MK.del = 0;
+  MK.t = finishMy(src ? JSON.parse(JSON.stringify(src)) : {id: '__draft', name: '', bg: '#FFE3EC', ink: '#3A2A40', pat: 'dot', patCol: '#FFFFFF', font: 'cute', radius: 14, phrase: 'Merry Christmas', title: '', date: true, logos: [], stk: true});
+  MK.t.id = '__draft'; THEMES.unshift(MK.t); MK.on = true;
+  Promise.all(MK.t.logos.map((_, i) => loadMyLogo(MK.t, i))).then(() => mkPaint());
+  $('fmRemove').hidden = !id; $('fmRemove').textContent = '이 프레임 지우기';
+  go('fmaker'); mkUI();
+}
+function closeMaker() { const i = THEMES.indexOf(MK.t); if (i >= 0) THEMES.splice(i, 1); MK.t.logos.forEach((_, i) => delete IMG[myLogoKey('__draft', i)]); MK.on = false; }
+function mkUI() {
+  const t = MK.t;
+  $('fmName').value = t.name; $('fmPhrase').value = t.phrase; $('fmTitle').value = t.title; $('fmDate').textContent = t.date !== false ? '날짜 ✓' : '날짜'; $('fmStk').checked = t.stk !== false;
+  swatches($('fmBgSw'), MK_BG, t.bg, 'bg'); swatches($('fmInkSw'), MK_INK, t.ink, 'ink'); swatches($('fmPatSw'), ['#FFFFFF', '#FFB3C7', '#C9B8FF', '#A8D8FF', '#FFE27A', '#3A2A40'], t.patCol, 'pc');
+  $('fmPat').innerHTML = MK_PATS.map(([k, n]) => `<button class="chip${t.pat === k ? ' on' : ''}" data-pat="${k}">${n}</button>`).join('');
+  $('fmPatSw').hidden = t.pat === 'none';
+  $('fmFont').innerHTML = MK_FONTS.map(([k, n]) => `<button class="chip${t.font === k ? ' on' : ''}" data-font="${k}">${n}</button>`).join('');
+  $('fmRad').innerHTML = [[0, '각지게'], [14, '살짝 둥글게'], [36, '많이 둥글게']].map(([r, n]) => `<button class="chip${t.radius === r ? ' on' : ''}" data-rad="${r}">${n}</button>`).join('');
+  mkLogoUI(); mkPaint();
+}
+function mkLogoUI() {
+  const t = MK.t;
+  $('fmLogos').innerHTML = t.logos.map((l, i) => `<button class="${i === MK.sel ? 'on' : ''}" data-li="${i}" style="background-image:url(${l.src})" aria-label="로고 ${i + 1}"></button>`).join('');
+  const l = t.logos[MK.sel]; $('fmSel').hidden = !l;
+  if (l) { $('fmSize').value = Math.round(l.w * 100); $('fmRot').value = l.r || 0; $('fmClear').textContent = l.clear ? '흰 배경 지우기 ✓' : '흰 배경 지우기'; }
+}
+function mkPaint() { if (!MK.on) return; MK.t.dark = lum(MK.t.bg) < .45; MK.t.sub = MK.t.ink + 'B3'; render($('fmCv'), .4, {theme: '__draft', empty: true}); }
+$('fmPanel').addEventListener('click', e => {
+  const t = MK.t, b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.bg) t.bg = b.dataset.bg; else if (b.dataset.ink) t.ink = b.dataset.ink; else if (b.dataset.pc) t.patCol = b.dataset.pc;
+  else if (b.dataset.pat) t.pat = b.dataset.pat; else if (b.dataset.font) t.font = b.dataset.font; else if (b.dataset.rad != null) t.radius = +b.dataset.rad;
+  else if (b.dataset.li != null) { MK.sel = +b.dataset.li; mkLogoUI(); mkPaint(); return; }
+  else return;
+  mkUI();
+});
+$('fmPanel').addEventListener('input', e => {
+  const t = MK.t, el = e.target;
+  if (el.dataset.bgPick != null) t.bg = el.value; else if (el.dataset.inkPick != null) t.ink = el.value; else if (el.dataset.pcPick != null) t.patCol = el.value;
+  else if (el.id === 'fmName') t.name = el.value; else if (el.id === 'fmPhrase') t.phrase = el.value; else if (el.id === 'fmTitle') t.title = el.value;
+  else if (el.id === 'fmSize' && t.logos[MK.sel]) t.logos[MK.sel].w = el.value / 100; else if (el.id === 'fmRot' && t.logos[MK.sel]) t.logos[MK.sel].r = +el.value;
+  else if (el.id === 'fmStk') t.stk = el.checked;
+  mkPaint();
+});
+$('fmPanel').addEventListener('change', e => { if (e.target.type === 'color') mkUI(); });
+$('fmDate').onclick = () => { MK.t.date = MK.t.date === false; mkUI(); };
+$('fmAdd').onclick = () => $('fmFile').click();
+$('fmFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f); const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); URL.revokeObjectURL(url);
+  if (!im) { toast('사진을 열지 못했어요'); return; }
+  const m = Math.min(1, 700 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * m); cv.height = Math.round(im.height * m); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+  const t = MK.t, i = t.logos.length;
+  t.logos.push({src: cv.toDataURL('image/png'), x: .5, y: 1 - 150 / geo(S.layout, '__draft').H, w: .22, r: 0, clear: false});
+  MK.sel = i; await loadMyLogo(t, i); mkLogoUI(); mkPaint(); toast('로고를 올렸어요. 미리보기에서 끌어서 옮겨요');
+};
+$('fmClear').onclick = async () => { const l = MK.t.logos[MK.sel]; if (!l) return; l.clear = !l.clear; await loadMyLogo(MK.t, MK.sel); mkLogoUI(); mkPaint(); };
+$('fmDup').onclick = async () => { const l = MK.t.logos[MK.sel]; if (!l) return; const n = Object.assign({}, l, {x: Math.min(.9, l.x + .08), y: Math.max(.08, l.y - .06)}); MK.t.logos.push(n); MK.sel = MK.t.logos.length - 1; await loadMyLogo(MK.t, MK.sel); mkLogoUI(); mkPaint(); };
+$('fmDel').onclick = async () => { const t = MK.t; if (!t.logos[MK.sel]) return; t.logos.splice(MK.sel, 1); t.logos.forEach((_, i) => delete IMG[myLogoKey('__draft', i)]); delete IMG[myLogoKey('__draft', t.logos.length)]; await Promise.all(t.logos.map((_, i) => loadMyLogo(t, i))); MK.sel = -1; mkLogoUI(); mkPaint(); };
+// 미리보기에서 로고 끌기 · 두 손가락 크기
+{
+  const cv = $('fmCv'), pts = new Map(); let drag = null;
+  const toF = e => { const r = cv.getBoundingClientRect(), g = geo(S.layout, '__draft'), sc = Math.min(r.width / cv.width, r.height / cv.height), ox = r.left + (r.width - cv.width * sc) / 2, oy = r.top + (r.height - cv.height * sc) / 2;
+    return {x: (e.clientX - ox) / (cv.width * sc), y: (e.clientY - oy) / (cv.height * sc), W: g.W, H: g.H}; };
+  const hit = p => { const t = MK.t; for (let i = t.logos.length - 1; i >= 0; i--) { const l = t.logos[i], im = IMG[myLogoKey('__draft', i)]; if (!im) continue; const w = l.w, h = l.w * p.W * im.height / im.width / p.H; if (Math.abs(p.x - l.x) < w / 2 + .02 && Math.abs(p.y - l.y) < h / 2 + .02) return i; } return -1; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); const p = toF(e);
+    if (pts.size === 1) { const i = hit(p); if (i >= 0) { MK.sel = i; const l = MK.t.logos[i]; drag = {dx: p.x - l.x, dy: p.y - l.y}; } else { MK.sel = -1; drag = null; } mkLogoUI(); mkPaint(); }
+    else if (pts.size === 2 && MK.t.logos[MK.sel]) { const [a, b] = [...pts.values()]; drag = {pinch: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), w0: MK.t.logos[MK.sel].w}; } });
+  cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); const l = MK.t.logos[MK.sel]; if (!l || !drag) return;
+    if (drag.pinch && pts.size === 2) { const [a, b] = [...pts.values()]; l.w = Math.max(.04, Math.min(.9, drag.w0 * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / drag.pinch)); $('fmSize').value = Math.round(l.w * 100); }
+    else if (!drag.pinch) { const p = toF(e); l.x = Math.max(0, Math.min(1, p.x - drag.dx)); l.y = Math.max(0, Math.min(1, p.y - drag.dy)); }
+    mkPaint(); });
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) drag = null; else if (drag && drag.pinch) drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+$('fmBack').onclick = () => { closeMaker(); S.theme = MK.prevTheme; go('sframe', true); };
+$('fmSave').onclick = () => {
+  const t = MK.t; if (!t.name.trim()) t.name = (t.title || '내 프레임').slice(0, 16);
+  const id = MK.editId || ('my-' + Date.now().toString(36));
+  const rec = {id, name: t.name.trim(), bg: t.bg, ink: t.ink, pat: t.pat, patCol: t.patCol, font: t.font, radius: t.radius, phrase: t.phrase, title: t.title, date: t.date !== false, logos: t.logos.map(({src, x, y, w, r, clear}) => ({src, x, y, w, r, clear})), stk: t.stk !== false};
+  const list = myFrames(), i = list.findIndex(f => f.id === id); if (i >= 0) list[i] = rec; else list.unshift(rec);
+  try { localStorage.setItem(MY_KEY, JSON.stringify(list)); } catch (e) { toast('저장 공간이 부족해요. 로고를 줄이거나 다른 내 프레임을 지워 주세요'); return; }
+  closeMaker(); thumbCache.clear(); regMyFrames(); S.theme = id; S.fcat = 'my'; applyMyText(); remember();
+  setTimeout(() => { go('sframe', true); toast('내 프레임을 저장했어요'); }, 60);
+};
+$('fmRemove').onclick = () => {
+  if (!MK.editId) return; if (!MK.del) { MK.del = 1; $('fmRemove').textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { MK.del = 0; $('fmRemove').textContent = '이 프레임 지우기'; }, 3000); return; }
+  localStorage.setItem(MY_KEY, JSON.stringify(myFrames().filter(f => f.id !== MK.editId))); closeMaker(); thumbCache.clear(); regMyFrames(); S.theme = 's-milk'; remember(); go('sframe', true); toast('내 프레임을 지웠어요');
+};
 
 /* ===== 단계 표시 · 남은 시간 (키오스크) ===== */
 const STEP_NAMES = ['모양', '프레임', '촬영', '꾸미기', '받기'];
@@ -1821,7 +2015,7 @@ function setTool(t) {
     P.innerHTML = `<div class="colors">${PEN.map(c => `<button data-pen="${c}" class="${c === S.pen.c ? 'on' : ''}" style="background:${c}" aria-label="펜 색"></button>`).join('')}</div>
       <div class="row"><div class="seg" style="flex:1">${[[7, '얇게'], [14, '보통'], [26, '굵게']].map(([w, n]) => `<button data-w="${w}" class="${w === S.pen.w ? 'on' : ''}">${n}</button>`).join('')}</div><button class="pill" id="clrDraw">그림 지우기</button></div>`;
   } else if (t === 'sticker') {
-    P.innerHTML = `<div class="stks" id="stks">${STICKERS.map(k => `<button data-stk="${k}"><canvas width="104" height="104"></canvas></button>`).join('')}</div><p class="hint">누르면 붙어요. 끌어서 옮기고 노란 손잡이로 크기·방향, 빨간 ✕로 지워요. 두 손가락으로 화면을 벌리면 크게 보여요.</p>`;
+    P.innerHTML = `<div class="stks" id="stks">${[...myStickers(), ...STICKERS].map(k => `<button data-stk="${k}"><canvas width="104" height="104"></canvas></button>`).join('')}</div><p class="hint">누르면 붙어요. 끌어서 옮기고 노란 손잡이로 크기·방향, 빨간 ✕로 지워요. 두 손가락으로 화면을 벌리면 크게 보여요.</p>`;
     [...$('stks').children].forEach(b => { const cv = b.querySelector('canvas'), x = cv.getContext('2d'), k = b.dataset.stk, ar = stickerAR(k), w = Math.min(84, 84 / ar); x.translate(52, 52); drawSticker(x, k, w); });
   } else if (t === 'text') {
     P.innerHTML = `<div class="row"><input type="text" id="txIn" maxlength="20" placeholder="적고 싶은 말"><button class="btn" id="txAdd" style="white-space:nowrap;flex:none;width:auto;min-height:50px;padding:0 18px;font-size:17px">붙이기</button></div><div class="colors">${PEN.map(c => `<button data-tc="${c}" class="${c === S.tcolor ? 'on' : ''}" style="background:${c}" aria-label="글씨 색"></button>`).join('')}</div>`;
