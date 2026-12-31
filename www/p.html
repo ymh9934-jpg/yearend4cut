@@ -21,7 +21,7 @@ p{margin:0 0 14px;color:#7C6B8A}
 #vbox{display:flex;flex-direction:column;gap:10px;margin-top:22px}#vbox[hidden],.vtabs [hidden],#vdl[hidden]{display:none}
 .vwait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:17px;line-height:1.6;padding:20px}.vwait small{opacity:.7;font-size:14px}
 .vtabs{display:flex;gap:8px}.vtabs button{flex:1;border:0;border-radius:999px;padding:10px;font-size:16px;background:rgba(0,0,0,.06);color:inherit}.vtabs button.on{background:#FF6F9A;color:#fff}
-.vplay{position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#111}.vplay iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vplay{position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#111}.vplay iframe,.vplay video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#111}
 #vbox h2{margin:0;font-size:20px}.vnote{font-size:14px;opacity:.75;line-height:1.5}
 </style>
 </head>
@@ -33,9 +33,9 @@ p{margin:0 0 14px;color:#7C6B8A}
   <a class="btn" id="dl" href="#">사진 저장하기</a>
   <section id="vbox" hidden><h2>찍는 동안의 모습</h2>
     <div class="vtabs" id="vtabs"><button data-k="f" id="tf" hidden>빨리 감기</button><button data-k="v">원래 속도</button></div>
-    <div class="vplay"><iframe id="vframe" allow="autoplay; fullscreen" allowfullscreen title="촬영 영상"></iframe></div>
+    <div class="vplay" id="vplay"></div>
     <a class="btn" id="vdl" href="#">이 영상 저장하기</a>
-    <span class="vnote">방금 찍은 영상은 준비되는 데 1~2분 걸릴 수 있어요. ‘처리 중’이라고 나오면 잠시 뒤 새로고침해 주세요. 저장은 버튼을 누른 뒤 드라이브 화면의 다운로드(⤓)를 누르면 돼요.</span></section>
+    <span class="vnote">방금 찍은 영상은 준비되는 데 1~2분 걸릴 수 있어요. 재생이 안 되면 잠시 뒤 새로고침해 주세요. 아이폰은 저장 버튼을 누른 뒤 공유 버튼에서 ‘비디오 저장’을 누르면 앨범에 들어가요.</span></section>
   <div class="how" id="how"></div>
   <div class="foot"><img src="img/dabut-coffee.png" alt="">THE 다붓 연말 포토부스</div>
 </main>
@@ -52,16 +52,22 @@ else {
   const V = {v: vid};
   const fid = (new URLSearchParams(location.search).get('f') || '').replace(/[^\w-]/g, '');
   if (fid) { V.f = fid; if (vid) document.getElementById('tf').hidden = false; }
-  const show = k => { const id = V[k]; if (!id) return; document.getElementById('vframe').src = `https://drive.google.com/file/d/${id}/preview`; document.getElementById('vdl').href = `https://drive.google.com/file/d/${id}/view`; document.querySelectorAll('#vtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
+  // 드라이브 화면을 거치지 않고 이 페이지 안에서 바로 재생·저장해요
+  const dl = id => `https://drive.google.com/uc?export=download&id=${id}`;
+  const show = k => { const id = V[k]; if (!id) return; const box = document.getElementById('vplay');
+    box.innerHTML = `<video playsinline controls autoplay muted loop src="${dl(id)}"></video>`;
+    box.querySelector('video').onerror = () => { box.innerHTML = `<iframe allow="autoplay; fullscreen" allowfullscreen title="촬영 영상" src="https://drive.google.com/file/d/${id}/preview"></iframe>`; };
+    const a = document.getElementById('vdl'); a.href = dl(id); a.setAttribute('download', k === 'f' ? '연말네컷_촬영영상.mp4' : '연말네컷_원본영상.mp4');
+    document.querySelectorAll('#vtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
   if (!vid) document.querySelector('#vtabs [data-k=v]').hidden = true;
   // 영상이 아직 올라가는 중이면 기다렸다가 띄워요
   const vt = (new URLSearchParams(location.search).get('vt') || '').replace(/[^\w]/g, ''), srv = new URLSearchParams(location.search).get('s') || '';
   if (!fid && vt && /^https:\/\/script\.google\.com\//.test(srv)) {
     document.getElementById('vbox').hidden = false; document.getElementById('vdl').hidden = true;
-    document.querySelector('.vplay').innerHTML = '<div class="vwait" id="vwait">촬영 영상을 준비하고 있어요…<br><small>보통 30초 안에 나와요. 이 화면을 그대로 두세요.</small></div>';
+    document.getElementById('vplay').innerHTML = '<div class="vwait" id="vwait">촬영 영상을 준비하고 있어요…<br><small>보통 30초 안에 나와요. 이 화면을 그대로 두세요.</small></div>';
     let tries = 0; const look = async () => {
       tries++;
-      try { const j = await (await fetch(`${srv}?find=${vt}`)).json(); if (j.ok && j.id) { V.f = j.id; document.querySelector('.vplay').innerHTML = '<iframe id="vframe" allow="autoplay; fullscreen" allowfullscreen title="촬영 영상"></iframe>'; document.getElementById('vdl').hidden = false; show('f'); return; } } catch (e) {}
+      try { const j = await (await fetch(`${srv}?find=${vt}`)).json(); if (j.ok && j.id) { V.f = j.id; document.getElementById('vdl').hidden = false; show('f'); return; } } catch (e) {}
       if (tries < 45) setTimeout(look, 4000); else document.getElementById('vwait').innerHTML = '영상을 찾지 못했어요.<br><small>사진은 위에서 저장할 수 있어요.</small>';
     };
     look();
