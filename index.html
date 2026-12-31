@@ -245,6 +245,21 @@ input:focus{outline:none;border-color:var(--pink)}
 .slide p{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);color:var(--mute);font-size:13px;margin:0}
 
 /* 창 */
+.hlinks{display:flex;gap:18px;justify-content:center}
+.guide{position:fixed;inset:0;z-index:25;background:radial-gradient(90% 60% at 85% 0%,#FFE3EE 0%,transparent 60%),radial-gradient(80% 60% at 0% 100%,#EDE6FF 0%,transparent 60%),var(--bg);display:flex;align-items:center;justify-content:center;padding:28px}
+.gwrap{width:min(1000px,100%);height:100%;max-height:680px;display:flex;flex-direction:column;position:relative}
+.gskip{position:absolute;right:0;top:0;z-index:2}
+.gcards{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:32px}.gcards::-webkit-scrollbar{display:none}
+.gcard{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:center;gap:40px;padding:40px 48px}
+.gart{flex:0 0 42%;background:#fff;border-radius:32px;box-shadow:0 18px 40px rgba(90,40,80,.12);padding:24px;aspect-ratio:6/5;display:flex;align-items:center;justify-content:center}.gart svg{width:100%;height:100%}
+.gtxt{flex:1;display:flex;flex-direction:column;gap:12px}.gtxt small{color:var(--pink);font-family:var(--round);font-size:16px}
+.gtxt h2{margin:0;font-family:var(--round);font-weight:400;font-size:36px;line-height:1.25}
+.gtxt p{margin:0;font-size:18px;line-height:1.65;color:#5A4868}.gtxt b{color:var(--ink)}
+.gnote{background:#fff;border-radius:18px;padding:12px 16px;font-size:16px!important;box-shadow:0 4px 14px rgba(90,40,80,.06)}
+.gbtns{display:flex;gap:12px;margin-top:8px}.gbtns .btn{flex:1}
+.gnav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px}
+.gdots{display:flex;gap:8px}.gdots i{width:10px;height:10px;border-radius:50%;background:var(--line);transition:.2s}.gdots i.on{width:28px;border-radius:6px;background:var(--pink)}
+@media (max-width:760px){.gcard{flex-direction:column;gap:18px;padding:20px 8px;justify-content:center}.gart{flex:none;width:70%}.gtxt h2{font-size:28px}}
 .modal{position:fixed;inset:0;background:rgba(58,40,72,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
 .sheet{width:100%;max-width:440px;background:#fff;color:var(--ink);border-radius:28px;padding:24px 22px;text-align:center}
 .sheet h3{font-family:var(--round);font-weight:400;font-size:26px;margin:0 0 6px}
@@ -279,7 +294,7 @@ input:focus{outline:none;border-color:var(--pink)}
     <button class="card" id="slideHome">슬라이드쇼</button>
     <button class="card" id="trayHome">사진함 <span class="badge" id="trayBadge" hidden>0</span></button>
   </div>
-  <button class="link" id="openSettings">사진 QR 받기 설정</button>
+  <div class="hlinks"><button class="link" id="openGuide">사용 방법</button><button class="link" id="openSettings">사진 QR 받기 설정</button></div>
 </section>
 
 <section class="screen" id="slayout">
@@ -442,6 +457,19 @@ input:focus{outline:none;border-color:var(--pink)}
 
 <div class="slide" id="slide" hidden><img id="slA" alt=""><img id="slB" alt=""><p>화면을 누르면 끝나요</p></div>
 
+<div class="guide" id="guide" hidden>
+  <div class="gwrap">
+    <button class="link gskip" id="gSkip">건너뛰기</button>
+    <div class="gcards" id="gCards">
+      <div class="gcard"><div class="gart"><svg viewBox="0 0 240 200"><rect x="40" y="20" width="160" height="120" rx="16" fill="#fff" stroke="#3A2848" stroke-width="5"/><rect x="54" y="34" width="132" height="92" rx="8" fill="#FFE3EE"/><circle cx="120" cy="80" r="22" fill="#FF6F9E" opacity=".9"/><circle cx="111" cy="76" r="3" fill="#3A2848"/><circle cx="129" cy="76" r="3" fill="#3A2848"/><path d="M110 88q10 8 20 0" stroke="#3A2848" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M100 140l-14 40M140 140l14 40M120 140v40" stroke="#3A2848" stroke-width="5" stroke-linecap="round"/><text x="196" y="30" font-size="28">✨</text></svg></div><div class="gtxt"><small>1 / 5</small><h2>패드 하나로 포토부스를 차려요</h2><p>패드를 세워 두기만 하면 인생네컷 같은 포토부스가 돼요. 찍고, 고르고, 꾸미고, QR로 나눠 가지는 것까지 이 앱 하나로 다 해요.</p></div></div>
+      <div class="gcard"><div class="gart"><svg viewBox="0 0 240 200"><rect x="14" y="40" width="116" height="90" rx="12" fill="#fff" stroke="#3A2848" stroke-width="5"/><circle cx="72" cy="85" r="18" fill="#D7CCFF"/><circle cx="72" cy="85" r="8" fill="#3A2848"/><text x="40" y="158" font-size="17" fill="#3A2848" font-family="Jua">패드 카메라</text><rect x="160" y="30" width="58" height="104" rx="12" fill="#fff" stroke="#3A2848" stroke-width="5"/><circle cx="189" cy="48" r="7" fill="#3A2848"/><rect x="170" y="62" width="38" height="58" rx="6" fill="#FFE08A"/><text x="152" y="158" font-size="17" fill="#3A2848" font-family="Jua">폰 카메라</text><text x="132" y="96" font-size="22" fill="#8A7896" font-family="Jua">or</text></svg></div><div class="gtxt"><small>2 / 5</small><h2>카메라는 둘 중에 골라요</h2><p><b>패드 카메라</b>는 따로 준비할 게 없어서 제일 간단해요.</p><p><b>폰 카메라</b>는 폰을 거치대에 세워 카메라로 쓰는 방법이에요. 폰 화질 그대로 찍혀서 사진이 훨씬 예쁘게 나와요.</p></div></div>
+      <div class="gcard"><div class="gart"><svg viewBox="0 0 240 200"><rect x="16" y="40" width="120" height="90" rx="12" fill="#fff" stroke="#3A2848" stroke-width="5"/><g fill="#3A2848"><rect x="46" y="58" width="16" height="16"/><rect x="90" y="58" width="16" height="16"/><rect x="46" y="98" width="16" height="16"/><rect x="70" y="80" width="8" height="8"/><rect x="82" y="96" width="10" height="10"/><rect x="96" y="104" width="10" height="10"/></g><rect x="166" y="46" width="56" height="100" rx="12" fill="#fff" stroke="#3A2848" stroke-width="5"/><rect x="176" y="62" width="36" height="58" rx="6" fill="#BDEFD8"/><path d="M146 86h14" stroke="#FF6F9E" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 8"/><g transform="translate(120 172)" fill="none" stroke="#FF6F9E" stroke-width="5" stroke-linecap="round"><path d="M-26 -6a37 37 0 0 1 52 0"/><path d="M-15 4a21 21 0 0 1 30 0"/><circle cx="0" cy="13" r="3" fill="#FF6F9E"/></g></svg></div><div class="gtxt"><small>3 / 5</small><h2>폰은 QR만 찍으면 연결돼요</h2><p>패드에 뜨는 QR을 폰 기본 카메라로 찍고 '카메라 켜고 연결하기'를 누르면 끝이에요. 앱을 깔 필요는 없어요.</p><p class="gnote">📶 폰 화면을 패드에서 실시간으로 보려면 폰과 패드가 <b>같은 와이파이</b>에 연결돼 있어야 해요. 연결이 안 되면 폰이 직접 찍어서 사진만 패드로 보내는 방식으로 자동으로 바뀌어요.</p></div></div>
+      <div class="gcard"><div class="gart"><svg viewBox="0 0 240 200"><g font-family="Jua" font-size="15" fill="#3A2848"><rect x="12" y="24" width="66" height="40" rx="20" fill="#FFE3EE"/><text x="25" y="49">모양</text><rect x="88" y="24" width="66" height="40" rx="20" fill="#D7CCFF"/><text x="100" y="49">프레임</text><rect x="164" y="24" width="66" height="40" rx="20" fill="#FFE08A"/><text x="175" y="49">6장 찍기</text><rect x="12" y="84" width="66" height="40" rx="20" fill="#BDEFD8"/><text x="45" y="109" text-anchor="middle" font-size="13">4장 고르기</text><rect x="88" y="84" width="66" height="40" rx="20" fill="#FFE3EE"/><text x="103" y="109">꾸미기</text><rect x="164" y="84" width="66" height="40" rx="20" fill="#FF6F9E"/><text x="174" y="109" fill="#fff">QR 받기</text></g><path d="M78 44h10M154 44h10M200 64v8l-155 4v8M78 104h10M154 104h10" stroke="#8A7896" stroke-width="3" fill="none" stroke-linecap="round"/><text x="96" y="176" font-size="34">📸</text></svg></div><div class="gtxt"><small>4 / 5</small><h2>이런 순서로 찍어요</h2><p>사진 모양과 프레임을 고르고, 카운트다운에 맞춰 6장을 찍어요. 그중 마음에 드는 4장을 골라 스티커와 펜으로 꾸미면, 마지막 화면의 QR로 각자 폰에 사진을 받아 가요.</p><p>포즈가 생각 안 나면 화면에 뜨는 포즈 추천을 따라 해 보세요.</p></div></div>
+      <div class="gcard"><div class="gart"><svg viewBox="0 0 240 200"><circle cx="120" cy="96" r="64" fill="#BDEFD8"/><path d="M90 98l20 20 40-44" stroke="#2F8A63" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="176" y="44" font-size="26">🎉</text><text x="30" y="176" font-size="22">📶</text><text x="190" y="176" font-size="22">📱</text></svg></div><div class="gtxt"><small>5 / 5</small><h2>행사 전에 연결만 확인해요</h2><p>폰 카메라를 쓸 거라면, 행사 장소에서 미리 연결 테스트를 해 보세요. 실시간 화면이 되는지, 사진 보내기 방식으로 찍어야 하는지 바로 알려 줘요.</p><div class="gbtns"><button class="btn ghost" id="gTest">연결 테스트 하기</button><button class="btn" id="gDone">시작하기</button></div></div></div>
+    </div>
+    <div class="gnav"><button class="pill" id="gPrev">‹ 이전</button><div class="gdots" id="gDots"></div><button class="pill" id="gNext">다음 ›</button></div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
@@ -1854,6 +1882,7 @@ function ensurePeer() {
     if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') setLink('err', '인터넷 연결을 확인해 주세요');
   });
   peer.on('connection', c => {
+    if (c.metadata && c.metadata.role === 'test') { onTestConn(c); return; }
     if (c.metadata && c.metadata.role === 'cam') {
       const old = remote.conn;
       if (old && old !== c) { try { old.send({t: 'bye'}); } catch (e) {} setTimeout(() => { try { old.close(); } catch (e) {} }, 400); }
@@ -2182,6 +2211,40 @@ function slideShow() {
 $('slideBtn').onclick = slideShow;
 $('slide').onclick = () => { clearInterval(slideT); $('slide').hidden = true; $('slA').classList.remove('on'); $('slB').classList.remove('on'); try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {} };
 loadAlbum();
+/* ===== 처음 켰을 때 안내 ===== */
+const GUIDE_KEY = 'y4c-guide1';
+function openGuide() { $('guide').hidden = false; $('gDots').innerHTML = '<i></i>'.repeat(5); $('gCards').scrollLeft = 0; guideSync(); }
+function closeGuide() { $('guide').hidden = true; try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
+function guideIdx() { const c = $('gCards'); return Math.round(c.scrollLeft / c.clientWidth); }
+function guideGo(i) { const c = $('gCards'); c.scrollTo({left: Math.max(0, Math.min(4, i)) * c.clientWidth, behavior: 'smooth'}); }
+function guideSync() { const i = guideIdx(); [...$('gDots').children].forEach((d, k) => d.classList.toggle('on', k === i)); $('gPrev').style.visibility = i ? 'visible' : 'hidden'; $('gNext').style.visibility = i < 4 ? 'visible' : 'hidden'; }
+$('gCards').addEventListener('scroll', () => requestAnimationFrame(guideSync));
+$('gPrev').onclick = () => guideGo(guideIdx() - 1); $('gNext').onclick = () => guideGo(guideIdx() + 1);
+$('gSkip').onclick = closeGuide; $('gDone').onclick = closeGuide; $('openGuide').onclick = openGuide;
+$('gTest').onclick = () => { closeGuide(); openLinkTest(); };
+try { if (!localStorage.getItem(GUIDE_KEY)) setTimeout(openGuide, 400); } catch (e) {}
+
+/* ===== 연결 테스트: 폰이 QR로 들어와서 패드와 직접 연결되는지 확인 ===== */
+let testRun = 0;
+function openLinkTest() {
+  const my = ++testRun; ensurePeer(); TEST.state = 'wait';
+  const url = `${PAGES}cam.html?${new URLSearchParams({c: S.code, test: 1})}`;
+  $('sheet').innerHTML = `<div style="width:min(600px,86vw)"><h2 style="margin:0 0 6px;font-family:var(--round);font-weight:400">연결 테스트</h2>
+    <p style="margin:0 0 14px;color:var(--mute)">카메라로 쓸 폰으로 QR을 찍고, 열린 페이지에서 '연결 테스트'를 눌러 주세요.</p>
+    <div style="display:flex;gap:20px;align-items:center"><canvas id="testQR" style="width:220px;height:220px;flex:none"></canvas>
+    <div id="testMsg" style="font-size:18px;line-height:1.6">폰을 기다리는 중이에요…</div></div>
+    <button class="btn ghost" id="testClose" style="margin-top:16px;width:100%">닫기</button></div>`;
+  $('modal').hidden = false; drawQRTo($('testQR'), url, 2);
+  $('testClose').onclick = () => { testRun++; closeModal(); };
+}
+const TEST = {state: 'off'};
+function testMsg(html) { const m = $('testMsg'); if (m) m.innerHTML = html; }
+function onTestConn(c) {
+  if ($('modal').hidden || !$('testMsg')) { try { c.close(); } catch (e) {} return; }
+  testMsg('폰을 찾았어요. 직접 연결하는 중…');
+  const tm = setTimeout(() => testMsg('<b style="color:#C0364A">실시간 연결이 안 돼요</b><br>폰과 패드가 다른 인터넷에 있어서 막혔어요. 같은 와이파이에 붙이면 실시간 화면이 돼요.<br><small style="color:var(--mute)">이대로도 폰이 사진만 보내는 방식으로는 찍을 수 있어요.</small>'), 15000);
+  c.on('open', () => { clearTimeout(tm); try { c.send({t: 'testok'}); } catch (e) {} testMsg('<b style="color:#2F8A63">연결 성공! ✓</b><br>폰 화면이 패드에 실시간으로 나와요. 이 장소에서는 폰 카메라로 바로 찍으면 돼요.'); setTimeout(() => { try { c.close(); } catch (e) {} }, 3000); });
+}
 $('again').onclick = () => { resetSession(); go('home'); };
 
 /* QR로 받기 */
