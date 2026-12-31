@@ -363,7 +363,7 @@ input:focus{outline:none;border-color:var(--pink)}
   </div>
   <div class="thumbs" id="thumbs"></div>
   <div class="ctrl">
-    <div class="trow"><label for="timerR">타이머</label><input type="range" id="timerR" min="1" max="10" step="1"><b id="timerV">5초</b><button class="pill" id="poseBtn" aria-pressed="true">💡 포즈 추천</button><button class="pill" id="recBtn" aria-pressed="true">● 촬영 영상</button></div>
+    <div class="trow"><label for="timerR">타이머</label><input type="range" id="timerR" min="1" max="10" step="1"><b id="timerV">5초</b><button class="pill" id="poseBtn" aria-pressed="true">💡 포즈 추천</button><button class="pill" id="recBtn" aria-pressed="false" hidden>○ 영상 끔</button></div>
     <button class="btn" id="startBtn">촬영 시작</button>
   </div>
 </section>
@@ -505,7 +505,7 @@ const S = {
   showDate: saved.showDate ?? true, filter: 'none', timer: saved.timer || 5, cat: 'color',
   cuts: [null, null, null, null], items: [], strokes: [], sel: null,
   pen: {c: '#FF5C93', w: 14}, tcolor: '#FFFFFF',
-  tray: [], pick: [], shots: [null, null, null, null], queue: [], facing: 'user', stream: null, running: false, src: 'tab', mirror: true, mirrorPref: true, rec: saved.rec ?? true, poseOn: saved.poseOn ?? true, poses: [], video: null, vuploaded: null,
+  tray: [], pick: [], shots: [null, null, null, null], queue: [], facing: 'user', stream: null, running: false, src: 'tab', mirror: true, mirrorPref: true, rec: false, // 촬영 영상 기능은 잠시 꺼 둠 poseOn: saved.poseOn ?? true, poses: [], video: null, vuploaded: null,
   fortune: '', receiptNo: 42,
   share: saved.share || SHARE_URL_BUILTIN, code: /^[a-z0-9]{16}$/.test(saved.code || '') ? saved.code : rid(16), skey: /^[a-z0-9]{24}$/.test(saved.skey || '') ? saved.skey : rid(24), uploaded: null
 };
