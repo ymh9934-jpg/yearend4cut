@@ -78,7 +78,8 @@ const Q = new URLSearchParams(location.search);
 let code = (Q.get('c') || '').replace(/[^a-z0-9]/g, '').slice(0, 32);
 // 사진 보내기 방식(실시간 연결이 안 될 때): 패드가 QR에 넣어 준 정보
 const RL = {url: Q.get('s') || '', key: (Q.get('k') || '').replace(/[^a-z0-9]/g, ''), room: (Q.get('r') || '').replace(/[^\w-]/g, ''), n: Math.min(10, Math.max(1, +Q.get('n') || 6)), t: Math.min(10, Math.max(1, +Q.get('t') || 5)), pose: Q.get('p') !== '0', on: false, busy: false};
-const RL_OK = /^https:\/\/script\.google\.com\//.test(RL.url) && RL.room;
+const TESTMODE = Q.get('test') === '1';
+const RL_OK = !TESTMODE && /^https:\/\/script\.google\.com\//.test(RL.url) && RL.room;
 
 let facing = 'environment', stream = null, peer = null, conn = null, call = null, lock = null, started = false, kicked = false;
 let AR = +Q.get('a') || 0;
@@ -120,7 +121,21 @@ function watchCall() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && started) { wake(); revive(false); } });
 setInterval(() => { if (started && !document.hidden && !camLive()) revive(false); }, 3000);
 
+if (TESTMODE) {
+  document.querySelector('#intro h1').textContent = '연결 테스트';
+  $('go').textContent = '연결 테스트 시작';
+  const ps = document.querySelectorAll('#intro p'); if (ps[0]) ps[0].innerHTML = '이 폰과 패드가 실시간으로 연결되는지 확인해요.<br>카메라는 켜지지 않아요.';
+}
+async function runTest() {
+  $('go').disabled = true; $('go').textContent = '확인하는 중…'; st('', '패드를 찾는 중');
+  let done = false; const fin = (ok, msg) => { if (done) return; done = true; st(ok ? 'ok' : 'err', msg); $('go').disabled = false; $('go').textContent = '다시 테스트'; try { tp && tp.destroy(); } catch (e) {} };
+  const tp = new Peer({config: {iceServers: [{urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}, {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}, {urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject'}]}, debug: 0});
+  setTimeout(() => fin(false, '실시간 연결이 안 돼요. 폰과 패드를 같은 와이파이에 연결한 뒤 다시 해 보세요. 그래도 사진만 보내는 방식으로는 찍을 수 있어요.'), 16000);
+  tp.on('error', e => { if (e.type === 'peer-unavailable') fin(false, '패드를 찾지 못했어요. 패드의 연결 테스트 화면에서 QR을 다시 찍어 주세요.'); else if (['network', 'server-error', 'socket-error'].includes(e.type)) fin(false, '연결 서버에 접속이 안 돼요. 이 폰의 인터넷을 확인해 주세요.'); });
+  tp.on('open', () => { st('', '패드를 찾았어요. 직접 연결하는 중…'); const c = tp.connect('dadabut-y4c-' + code, {reliable: true, metadata: {role: 'test'}}); c.on('data', d => { if (d && d.t === 'testok') fin(true, '연결 성공! 실시간 화면으로 찍을 수 있어요. 패드를 봐 주세요.'); }); });
+}
 $('go').onclick = async () => {
+  if (TESTMODE) { if (!/^[a-z0-9]{16,32}$/.test(code)) { st('err', '패드의 QR을 다시 찍어서 들어와 주세요'); return; } runTest(); return; }
   if (!/^[a-z0-9]{16,32}$/.test(code)) { st('err', '패드 화면의 QR을 폰 기본 카메라로 다시 찍어서 들어와 주세요'); return; }
   try { unlockAudio(); await getCam(); } catch (e) { st('err', '카메라를 켤 수 없어요. 사파리/크롬 설정에서 카메라 권한을 허용해 주세요.'); return; }
   $('intro').hidden = true; $('intro').style.display = 'none'; started = true; kicked = false; wake(); connect();
